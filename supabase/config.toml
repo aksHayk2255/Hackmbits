@@ -1,0 +1,28 @@
+# IEDC EventHub — Supabase Local CLI Configuration (Phase B)
+# Safe placeholder project ID; replace when linking a real Supabase project.
+project_id = "iedc-eventhub-template"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "storage"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 15
+
+[db.seed]
+# Keep disabled by default so production-like pushes never accidentally seed dev data.
+# Run `psql "$DATABASE_URL" -f supabase/seed.sql` explicitly in development only.
+enabled = false
+sql_paths = ["./seed.sql"]
+
+[studio]
+enabled = true
+port = 54323
+
+[storage]
+enabled = true
+file_size_limit = "5MiB"

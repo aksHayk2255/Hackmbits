@@ -1,0 +1,43 @@
+{
+  "name": "iedc-eventhub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Reusable, template-first hackathon and event management platform with manual payment verification and OCR.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "db:init": "node scripts/init-db.mjs",
+    "seed:dev": "node scripts/seed-dev.mjs",
+    "seed:clear-dev": "node scripts/clear-dev.mjs",
+    "admin:create": "node scripts/create-admin.mjs",
+    "receipts:generate": "node scripts/generate-sample-receipts.mjs",
+    "migrate:supabase:dry-run": "node scripts/migrate-sqlite-to-supabase.mjs --dry-run",
+    "migrate:supabase": "node scripts/migrate-sqlite-to-supabase.mjs --apply",
+    "migrate:supabase:verify": "node scripts/migrate-sqlite-to-supabase.mjs --verify",
+    "test": "node --test tests/*.test.mjs",
+    "test:ocr": "node --test tests/ocr-integration.test.mjs"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.121.0",
+    "lucide-react": "^0.511.0",
+    "next": "^15.3.3",
+    "qrcode": "^1.5.4",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "tesseract.js": "^6.0.1",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.8",
+    "@types/node": "^22.15.0",
+    "@types/qrcode": "^1.5.5",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "pngjs": "^7.0.0",
+    "tailwindcss": "^4.1.8",
+    "typescript": "^5.8.3"
+  }
+}
