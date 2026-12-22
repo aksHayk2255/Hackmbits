@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { EntityId, RegistrationStatus } from "../../types";
+import type { EntityId, RegistrationReviewStatus, RegistrationStatus } from "../../types";
 import type {
   AdminRegistrationFilters,
   AdminRegistrationRow,
@@ -19,6 +19,10 @@ interface JoinedRegistration {
   event_id: string;
   team_id: string;
   status: RegistrationStatus;
+  review_status?: RegistrationReviewStatus;
+  review_reason?: string;
+  review_decided_by?: string | null;
+  review_decided_at?: string | null;
   amount_due: number | string;
   payment_required: boolean;
   notes: string;
@@ -192,55 +196,95 @@ export function createSupabaseRegistrationsRepository(
 
     async listAdmin(filters: AdminRegistrationFilters): Promise<AdminRegistrationRow[]> {
       const client = getClient();
-      let query = client
-        .from("registrations")
-        .select(
-          "id, registration_code, event_id, team_id, status, amount_due, payment_required, notes, is_sample, created_at, updated_at, reviewed_at, teams(team_code, name, institution, track, events(title, slug, date_label, venue, registration_fee_label))"
-        )
-        .order("created_at", { ascending: false });
+      const buildQuery = (includeReviewCols: boolean) => {
+        const cols = includeReviewCols
+          ? "id, registration_code, event_id, team_id, status, review_status, review_reason, review_decided_by, review_decided_at, amount_due, payment_required, notes, is_sample, created_at, updated_at, reviewed_at, teams(team_code, name, institution, track, events(title, slug, date_label, venue, registration_fee_label))"
+          : "id, registration_code, event_id, team_id, status, amount_due, payment_required, notes, is_sample, created_at, updated_at, reviewed_at, teams(team_code, name, institution, track, events(title, slug, date_label, venue, registration_fee_label))";
+        let q = client
+          .from("registrations")
+          .select(cols)
+          .order("created_at", { ascending: false });
 
-      if (filters.eventId !== undefined) {
-        query = query.eq("event_id", String(filters.eventId));
-      }
-      if (filters.status && filters.status !== "all") {
-        query = query.eq("status", filters.status);
-      }
-      if (filters.sample === "only") {
-        query = query.eq("is_sample", true);
-      } else if (filters.sample === "exclude") {
-        query = query.eq("is_sample", false);
-      }
-      if (filters.limit && filters.limit > 0) {
-        const start = Math.max(0, Math.floor(filters.offset || 0));
-        const end = start + Math.min(500, Math.floor(filters.limit)) - 1;
-        query = query.range(start, end);
+        if (filters.eventId !== undefined) {
+          q = q.eq("event_id", String(filters.eventId));
+        }
+        if (filters.status && filters.status !== "all") {
+          q = q.eq("status", filters.status);
+        }
+        if (includeReviewCols && filters.reviewStatus && filters.reviewStatus !== "all") {
+          q = q.eq("review_status", filters.reviewStatus);
+        }
+        if (filters.sample === "only") {
+          q = q.eq("is_sample", true);
+        } else if (filters.sample === "exclude") {
+          q = q.eq("is_sample", false);
+        }
+        if (filters.limit && filters.limit > 0) {
+          const start = Math.max(0, Math.floor(filters.offset || 0));
+          const end = start + Math.min(500, Math.floor(filters.limit)) - 1;
+          q = q.range(start, end);
+        }
+        return q;
+      };
+
+      let reviewSchemaReady = true;
+      let { data, error } = await buildQuery(true);
+      if (
+        error &&
+        (error.code === "42703" ||
+          error.code === "PGRST204" ||
+          /review_status|review_reason|review_decided/.test(error.message || ""))
+      ) {
+        reviewSchemaReady = false;
+        const retry = await buildQuery(false);
+        data = retry.data;
+        error = retry.error;
       }
 
-      const { data, error } = await query;
       if (error) throwMappedSupabaseError("registrations.listAdmin", error);
       const regs = (data || []) as unknown as JoinedRegistration[];
       if (regs.length === 0) return [];
 
       const teamIds = regs.map((r) => r.team_id);
       const regIds = regs.map((r) => r.id);
+      const reviewerIds = reviewSchemaReady
+        ? Array.from(
+            new Set(
+              regs
+                .map((r) => r.review_decided_by)
+                .filter((v): v is string => Boolean(v))
+            )
+          )
+        : [];
 
-      const [{ data: membersData, error: mErr }, { data: payData, error: pErr }] =
-        await Promise.all([
-          client
-            .from("participants")
-            .select("id, team_id, full_name, email, phone, institution, department, year_of_study, role")
-            .in("team_id", teamIds)
-            .order("role", { ascending: false })
-            .order("created_at", { ascending: true }),
-          client
-            .from("payment_submissions")
-            .select("registration_id, verification_status, created_at")
-            .in("registration_id", regIds)
-            .order("created_at", { ascending: false }),
-        ]);
+      const [
+        { data: membersData, error: mErr },
+        { data: payData, error: pErr },
+        reviewerRes,
+      ] = await Promise.all([
+        client
+          .from("participants")
+          .select("id, team_id, full_name, email, phone, institution, department, year_of_study, role")
+          .in("team_id", teamIds)
+          .order("role", { ascending: false })
+          .order("created_at", { ascending: true }),
+        client
+          .from("payment_submissions")
+          .select("registration_id, verification_status, created_at")
+          .in("registration_id", regIds)
+          .order("created_at", { ascending: false }),
+        reviewerIds.length > 0
+          ? client.from("admin_profiles").select("id, full_name").in("id", reviewerIds)
+          : Promise.resolve({ data: [] as Array<{ id: string; full_name: string }>, error: null }),
+      ]);
 
       if (mErr) throwMappedSupabaseError("registrations.listMembers", mErr);
       if (pErr) throwMappedSupabaseError("registrations.listPayments", pErr);
+
+      const reviewerNames = new Map<string, string>();
+      for (const rv of (reviewerRes.data || []) as Array<{ id: string; full_name: string }>) {
+        reviewerNames.set(rv.id, rv.full_name);
+      }
 
       const membersByTeam = new Map<string, AdminRegistrationRow["members"]>();
       for (const m of (membersData || []) as Array<
@@ -279,6 +323,14 @@ export function createSupabaseRegistrationsRepository(
           event_id: r.event_id,
           team_id: r.team_id,
           status: r.status,
+          review_status: r.review_status || "pending",
+          review_reason: r.review_reason || "",
+          review_decided_by: r.review_decided_by ?? null,
+          review_decided_by_name: r.review_decided_by
+            ? reviewerNames.get(r.review_decided_by) ?? null
+            : null,
+          review_decided_at: r.review_decided_at ?? null,
+          review_schema_ready: reviewSchemaReady,
           amount_due: Number(r.amount_due),
           payment_required: r.payment_required ? 1 : 0,
           notes: r.notes || "",
@@ -300,6 +352,10 @@ export function createSupabaseRegistrationsRepository(
         };
       });
 
+      if (!reviewSchemaReady && filters.reviewStatus && filters.reviewStatus !== "all") {
+        rows = rows.filter((row) => row.review_status === filters.reviewStatus);
+      }
+
       if (filters.search) {
         const q = filters.search.toLowerCase();
         rows = rows.filter(
@@ -307,10 +363,12 @@ export function createSupabaseRegistrationsRepository(
             row.registration_code.toLowerCase().includes(q) ||
             row.team_name.toLowerCase().includes(q) ||
             row.team_code.toLowerCase().includes(q) ||
+            row.institution.toLowerCase().includes(q) ||
             row.members.some(
               (m) =>
                 m.email.toLowerCase().includes(q) ||
-                m.full_name.toLowerCase().includes(q)
+                m.full_name.toLowerCase().includes(q) ||
+                m.phone.toLowerCase().includes(q)
             )
         );
       }
@@ -408,6 +466,59 @@ export function createSupabaseRegistrationsRepository(
 
       if (error) throwMappedSupabaseError("registrations.updateStatus", error);
       return Boolean(data && data.length > 0);
+    },
+
+    async decideReview(input: {
+      id: EntityId;
+      decision: "approved" | "declined";
+      reason: string;
+      decidedBy: EntityId;
+    }): Promise<{ ok: true } | { ok: false; code: "NOT_FOUND" | "ALREADY_DECIDED" | "SCHEMA_MISSING" }> {
+      const client = getClient();
+      const { data: existing, error: readErr } = await client
+        .from("registrations")
+        .select("id, review_status")
+        .eq("id", String(input.id))
+        .maybeSingle();
+
+      if (readErr) {
+        if (
+          readErr.code === "42703" ||
+          readErr.code === "PGRST204" ||
+          /review_status|review_reason|review_decided/.test(readErr.message || "")
+        ) {
+          return { ok: false, code: "SCHEMA_MISSING" };
+        }
+        throwMappedSupabaseError("registrations.decideReview.read", readErr);
+      }
+      if (!existing) return { ok: false, code: "NOT_FOUND" };
+      if ((existing as { review_status: string }).review_status !== "pending") {
+        return { ok: false, code: "ALREADY_DECIDED" };
+      }
+
+      // Conditional update prevents concurrent duplicate decisions and NEVER touches payment status
+      const { data: updated, error: updErr } = await client
+        .from("registrations")
+        .update({
+          review_status: input.decision,
+          review_reason: input.reason,
+          review_decided_by: String(input.decidedBy),
+          review_decided_at: new Date().toISOString(),
+        })
+        .eq("id", String(input.id))
+        .eq("review_status", "pending")
+        .select("id");
+
+      if (updErr) {
+        if (updErr.code === "42703" || updErr.code === "PGRST204") {
+          return { ok: false, code: "SCHEMA_MISSING" };
+        }
+        throwMappedSupabaseError("registrations.decideReview.update", updErr);
+      }
+      if (!updated || updated.length === 0) {
+        return { ok: false, code: "ALREADY_DECIDED" };
+      }
+      return { ok: true };
     },
   };
 }

@@ -23,6 +23,14 @@ const emptyMember = (institution = ""): MemberDraft => ({
   year_of_study: "",
 });
 
+function selectedOrDefaultMin(ev: ParsedEvent | null): number {
+  return ev ? Math.max(1, ev.team_size_min) : 1;
+}
+
+function selectedEventMax(ev: ParsedEvent | null): number {
+  return ev ? Math.max(1, ev.team_size_max) : 4;
+}
+
 export function RegistrationForm({
   events,
   initialSlug,
@@ -33,22 +41,31 @@ export function RegistrationForm({
   registrationEnabled: boolean;
 }) {
   const router = useRouter();
+  const openEvents = useMemo(
+    () => events.filter((e) => e.registration_open && e.status === "published"),
+    [events]
+  );
   const initialEvent =
-    events.find((e) => e.slug === initialSlug && e.registration_open && e.status === "published") ||
-    events.find((e) => e.registration_open && e.status === "published") ||
+    openEvents.find((e) => e.slug === initialSlug) ||
+    openEvents[0] ||
     null;
+  const hasOpenEvent = openEvents.length > 0;
+  const minMembers = Math.max(1, selectedOrDefaultMin(initialEvent));
+  const maxMembers = selectedEventMax(initialEvent);
 
   const [eventId, setEventId] = useState<EntityId>(initialEvent?.id ?? "");
   const selectedEvent = useMemo(
-    () => events.find((e) => String(e.id) === String(eventId)) ?? null,
-    [events, eventId]
+    () => openEvents.find((e) => String(e.id) === String(eventId)) ?? null,
+    [openEvents, eventId]
   );
+  const effectiveMin = Math.max(1, selectedEvent?.team_size_min ?? minMembers);
+  const effectiveMax = Math.max(effectiveMin, selectedEvent?.team_size_max ?? maxMembers);
 
   const [teamName, setTeamName] = useState("");
   const [institution, setInstitution] = useState("");
   const [track, setTrack] = useState(initialEvent?.tracks[0]?.name ?? "");
   const [members, setMembers] = useState<MemberDraft[]>(() =>
-    Array.from({ length: Math.max(1, initialEvent?.team_size_min ?? 1) }, () => emptyMember())
+    Array.from({ length: minMembers }, () => emptyMember())
   );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -61,7 +78,7 @@ export function RegistrationForm({
   } | null>(null);
 
   const handleEventChange = (newId: string) => {
-    const ev = events.find((e) => String(e.id) === newId);
+    const ev = openEvents.find((e) => String(e.id) === newId);
     setEventId(ev ? ev.id : newId);
     if (!ev) return;
     setTrack(ev.tracks[0]?.name ?? "");
@@ -83,12 +100,12 @@ export function RegistrationForm({
   };
 
   const addMember = () => {
-    if (!selectedEvent || members.length >= selectedEvent.team_size_max) return;
+    if (members.length >= effectiveMax) return;
     setMembers((prev) => [...prev, emptyMember(institution)]);
   };
 
   const removeMember = (idx: number) => {
-    if (!selectedEvent || members.length <= selectedEvent.team_size_min) return;
+    if (members.length <= effectiveMin) return;
     setMembers((prev) => prev.filter((_, i) => i !== idx));
   };
 
@@ -96,7 +113,9 @@ export function RegistrationForm({
     e.preventDefault();
     setError("");
     if (!selectedEvent) {
-      setError("Please select an event.");
+      setError(
+        "No open event is currently configured in the database. Submissions will open once an organizer activates registration for an event."
+      );
       return;
     }
 
@@ -138,20 +157,22 @@ export function RegistrationForm({
   if (!registrationEnabled) {
     return (
       <div className="rounded-2xl border border-amber-200 bg-amber-50 p-8 text-center">
-        <h2 className="text-lg font-bold text-amber-950">Registrations Are Currently Paused</h2>
+        <h2 className="text-lg font-bold text-amber-950">Registration Is Closed</h2>
         <p className="mt-2 text-sm text-amber-900">
-          Organizers have temporarily disabled new team registrations. Check back soon or contact support.
+          Organizers have temporarily closed new team registrations. Please check back later or contact support.
         </p>
       </div>
     );
   }
 
-  if (events.filter((e) => e.registration_open && e.status === "published").length === 0) {
+  if (!hasOpenEvent) {
     return (
-      <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-        <h2 className="text-base font-bold text-slate-900">No open events available for registration</h2>
-        <p className="mt-2 text-sm text-slate-600">
-          Publish an event with open registration in the Admin Dashboard to accept team submissions.
+      <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-xs">
+        <h2 className="text-lg font-bold text-slate-900">
+          Registration Is Currently Unavailable
+        </h2>
+        <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
+          There are no events currently open for team registration. Please check back soon or contact the organizers for updates.
         </p>
       </div>
     );
@@ -193,7 +214,10 @@ export function RegistrationForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
       {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"
+        >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
           <span>{error}</span>
         </div>
@@ -201,32 +225,32 @@ export function RegistrationForm({
 
       {/* Step 1: Event & Team Info */}
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-        <h2 className="text-lg font-bold text-slate-900">1. Event & Team Details</h2>
+        <h2 className="text-lg font-bold text-slate-900">1. Team Details</h2>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <label className="block text-xs font-semibold text-slate-700">Select Event *</label>
-            <select
-              value={String(eventId)}
-              onChange={(e) => handleEventChange(e.target.value)}
-              required
-              className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-            >
-              {events
-                .filter((e) => e.registration_open && e.status === "published")
-                .map((ev) => (
+          {openEvents.length > 1 && (
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold text-slate-700">Select Event *</label>
+              <select
+                value={String(eventId)}
+                onChange={(e) => handleEventChange(e.target.value)}
+                required
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              >
+                {openEvents.map((ev) => (
                   <option key={ev.id} value={ev.id}>
                     {ev.title} — {ev.registration_fee_label}
                   </option>
                 ))}
-            </select>
-            {selectedEvent && (
-              <div className="mt-2 flex flex-wrap gap-3 text-xs text-slate-500">
-                <span>Team size: {selectedEvent.team_size_min}–{selectedEvent.team_size_max}</span>
-                <span>Fee: {selectedEvent.registration_fee > 0 ? `INR ${selectedEvent.registration_fee}` : "Free"}</span>
-                <span>Venue: {selectedEvent.venue}</span>
-              </div>
-            )}
-          </div>
+              </select>
+              {selectedEvent && (
+                <div className="mt-2 flex flex-wrap gap-3 text-xs text-slate-500">
+                  <span>Team size: {selectedEvent.team_size_min}–{selectedEvent.team_size_max}</span>
+                  <span>Fee: {selectedEvent.registration_fee > 0 ? `INR ${selectedEvent.registration_fee}` : "Free"}</span>
+                  <span>Venue: {selectedEvent.venue}</span>
+                </div>
+              )}
+            </div>
+          )}
 
           <div>
             <label className="block text-xs font-semibold text-slate-700">Team Name *</label>
@@ -280,7 +304,7 @@ export function RegistrationForm({
               Member 1 is the Team Leader (their email is used for payment submission and status lookup).
             </p>
           </div>
-          {selectedEvent && members.length < selectedEvent.team_size_max && (
+          {members.length < effectiveMax && (
             <button
               type="button"
               onClick={addMember}
@@ -299,7 +323,7 @@ export function RegistrationForm({
                 <span className="text-xs font-bold uppercase tracking-wide text-slate-700">
                   {idx === 0 ? "Team Leader (Member 1)" : `Team Member ${idx + 1}`}
                 </span>
-                {selectedEvent && idx > 0 && members.length > selectedEvent.team_size_min && (
+                {idx > 0 && members.length > effectiveMin && (
                   <button
                     type="button"
                     onClick={() => removeMember(idx)}
@@ -383,7 +407,9 @@ export function RegistrationForm({
 
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6">
         <div className="text-sm text-slate-600">
-          {selectedEvent && selectedEvent.registration_fee > 0 ? (
+          {!hasOpenEvent ? (
+            <>Registration fee and payment instructions will appear once an event is published.</>
+          ) : selectedEvent && selectedEvent.registration_fee > 0 ? (
             <>
               Next step: submit manual payment proof for{" "}
               <span className="font-bold text-slate-900">
@@ -397,11 +423,13 @@ export function RegistrationForm({
         </div>
         <button
           type="submit"
-          disabled={submitting}
-          className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 disabled:opacity-60"
+          disabled={submitting || !hasOpenEvent}
+          className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-          {selectedEvent && selectedEvent.registration_fee > 0
+          {!hasOpenEvent
+            ? "Registration Not Open Yet"
+            : selectedEvent && selectedEvent.registration_fee > 0
             ? "Continue to Payment"
             : "Complete Registration"}
         </button>

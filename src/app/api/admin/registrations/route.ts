@@ -12,6 +12,11 @@ export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
   const eventIdParsed = parseEntityId(searchParams.get("event_id"));
   const status = searchParams.get("status") || undefined;
+  const reviewRaw = searchParams.get("review_status");
+  const reviewStatus =
+    reviewRaw === "pending" || reviewRaw === "approved" || reviewRaw === "declined"
+      ? reviewRaw
+      : "all";
   const sampleRaw = searchParams.get("sample");
   const sample =
     sampleRaw === "only" || sampleRaw === "exclude" ? sampleRaw : "all";
@@ -22,6 +27,7 @@ export async function GET(req: NextRequest) {
   const registrations = await getDataLayer().registrations.listAdmin({
     eventId: eventIdParsed ?? undefined,
     status,
+    reviewStatus,
     sample,
     search,
     limit: Number.isFinite(limitRaw) && limitRaw > 0 ? limitRaw : undefined,

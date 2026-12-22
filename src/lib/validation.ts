@@ -153,7 +153,7 @@ export const participantInputSchema = z.object({
 });
 
 export const registrationSchema = z.object({
-  event_id: entityIdSchema,
+  event_id: entityIdSchema.optional(),
   team_name: z.string().trim().min(2, "Team name is required.").max(120),
   institution: z.string().trim().min(2, "Institution is required.").max(200),
   track: z.string().trim().max(160).default(""),
@@ -196,4 +196,9 @@ export const registrationStatusUpdateSchema = z.object({
     "cancelled",
   ]),
   notes: z.string().trim().max(1000).default(""),
+});
+
+export const registrationDecisionSchema = z.object({
+  decision: z.enum(["approved", "declined"]),
+  reason: z.string().trim().max(1000).default(""),
 });

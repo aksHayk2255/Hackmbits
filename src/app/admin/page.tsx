@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   CreditCard,
   Users,
-  CalendarDays,
   IndianRupee,
   ArrowRight,
 } from "lucide-react";
@@ -24,7 +23,7 @@ export default async function AdminOverviewPage() {
 
   const repo = getDataLayer();
   const [
-    eventsTotal,
+    teamsTotal,
     registrationsTotal,
     participantsTotal,
     pendingPayments,
@@ -33,7 +32,7 @@ export default async function AdminOverviewPage() {
     recentRegistrations,
     pendingQueue,
   ] = await Promise.all([
-    repo.events.countAll(),
+    repo.teams.countAll(),
     repo.registrations.countAllNonCancelled(),
     repo.participants.countAll(),
     repo.payments.countPendingOrFlagged(),
@@ -118,7 +117,7 @@ export default async function AdminOverviewPage() {
         {/* KPI Grid */}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { label: "Total Events", value: eventsTotal, icon: CalendarDays, href: "/admin/events" },
+            { label: "Total Teams", value: teamsTotal, icon: Users, href: "/admin/registrations" },
             { label: "Registrations", value: registrationsTotal, icon: Users, href: "/admin/registrations" },
             { label: "Participants", value: participantsTotal, icon: Users, href: "/admin/registrations" },
             { label: "Pending Payments", value: pendingPayments, icon: CreditCard, href: "/admin/payments" },

@@ -11,6 +11,8 @@ export type RegistrationStatus =
   | "waitlisted"
   | "cancelled";
 
+export type RegistrationReviewStatus = "pending" | "approved" | "declined";
+
 export type PaymentMethod = "upi" | "bank_transfer" | "cash" | "other";
 export type OcrStatus = "pending" | "completed" | "failed" | "skipped";
 export type VerificationStatus = "pending" | "approved" | "rejected" | "flagged";

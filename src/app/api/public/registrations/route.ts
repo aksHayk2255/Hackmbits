@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDataLayer } from "@/lib/data";
 import { sendNotificationSafely } from "@/lib/email";
 import { env } from "@/lib/env";
-import { getEventById, getSettingsMap } from "@/lib/repositories";
+import { getEventById, getPublishedEvents, getSettingsMap } from "@/lib/repositories";
 import {
   checkRateLimit,
   generateCode,
@@ -54,10 +54,14 @@ export async function POST(req: NextRequest) {
   }
 
   const data = parsed.data;
-  const event = await getEventById(data.event_id);
+  const event = data.event_id
+    ? await getEventById(data.event_id)
+    : (await getPublishedEvents()).find(
+        (e) => e.registration_open && e.status === "published"
+      ) ?? null;
   if (!event || event.status !== "published" || !event.registration_open) {
     return NextResponse.json(
-      { error: "This event is not currently accepting registrations." },
+      { error: "No event is currently open for registration." },
       { status: 400 }
     );
   }

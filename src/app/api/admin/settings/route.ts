@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logAudit, requireAdminApi } from "@/lib/auth";
 import { getDataLayer } from "@/lib/data";
+import { syncDefaultEventFromSettings } from "@/lib/default-event";
 import { getAllSettings } from "@/lib/repositories";
 import { getClientIp, verifyCsrfOrigin } from "@/lib/security";
 import { updateSettingsSchema } from "@/lib/validation";
@@ -36,6 +37,7 @@ export async function PUT(req: NextRequest) {
   const updatedKeys = await getDataLayer().siteSettings.updateMany(
     Object.entries(parsed.data.settings)
   );
+  await syncDefaultEventFromSettings().catch(() => {});
 
   await logAudit({
     adminUserId: auth.admin.id,

@@ -123,6 +123,12 @@ CREATE TABLE IF NOT EXISTS registrations (
   status TEXT NOT NULL DEFAULT 'pending_payment' CHECK (
     status IN ('draft', 'pending_payment', 'payment_submitted', 'verified', 'rejected', 'waitlisted', 'cancelled')
   ),
+  review_status TEXT NOT NULL DEFAULT 'pending' CHECK (
+    review_status IN ('pending', 'approved', 'declined')
+  ),
+  review_reason TEXT NOT NULL DEFAULT '',
+  review_decided_by INTEGER REFERENCES admin_users(id) ON DELETE SET NULL,
+  review_decided_at TEXT,
   amount_due REAL NOT NULL DEFAULT 0,
   payment_required INTEGER NOT NULL DEFAULT 1,
   notes TEXT NOT NULL DEFAULT '',

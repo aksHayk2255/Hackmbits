@@ -19,6 +19,7 @@ import type {
   ParticipantRecord,
   PaymentConfigRecord,
   PaymentMethod,
+  RegistrationReviewStatus,
   RegistrationStatus,
   SiteSetting,
   TeamRecord,
@@ -124,6 +125,7 @@ export interface RegisterTeamAtomicResult {
 export interface AdminRegistrationFilters {
   eventId?: EntityId;
   status?: string;
+  reviewStatus?: RegistrationReviewStatus | "all";
   sample?: "only" | "exclude" | "all";
   search?: string;
   limit?: number;
@@ -136,6 +138,12 @@ export interface AdminRegistrationRow {
   event_id: EntityId;
   team_id: EntityId;
   status: RegistrationStatus;
+  review_status: RegistrationReviewStatus;
+  review_reason: string;
+  review_decided_by: EntityId | null;
+  review_decided_by_name: string | null;
+  review_decided_at: string | null;
+  review_schema_ready?: boolean;
   amount_due: number;
   payment_required: number;
   notes: string;
@@ -468,6 +476,12 @@ export interface RegistrationsRepository {
     notes: string,
     reviewedBy: EntityId
   ): Promise<boolean>;
+  decideReview(input: {
+    id: EntityId;
+    decision: "approved" | "declined";
+    reason: string;
+    decidedBy: EntityId;
+  }): Promise<{ ok: true } | { ok: false; code: "NOT_FOUND" | "ALREADY_DECIDED" | "SCHEMA_MISSING" }>;
 }
 
 export interface PaymentsRepository {

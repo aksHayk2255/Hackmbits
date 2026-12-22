@@ -5,7 +5,6 @@ import {
   Users,
   Ticket,
   ArrowRight,
-  Megaphone,
   Trophy,
   CheckCircle2,
   ClipboardCheck,
@@ -13,22 +12,22 @@ import {
 import { PublicShell } from "@/components/PublicShell";
 import { PlaceholderText } from "@/components/PlaceholderText";
 import { SampleBadge, StatusBadge } from "@/components/StatusBadge";
-import {
-  getPublishedAnnouncements,
-  getPublishedEvents,
-  getSettingsMap,
-} from "@/lib/repositories";
+import { getPublishedEvents, getSettingsMap } from "@/lib/repositories";
 import { getAccentClasses } from "@/lib/template";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [settings, events, announcements] = await Promise.all([
+  const [settings, events] = await Promise.all([
     getSettingsMap(),
     getPublishedEvents(),
-    getPublishedAnnouncements(4),
   ]);
   const accent = getAccentClasses(settings.accent_color || "indigo");
+  const openEvents = events.filter(
+    (e) => e.registration_open && e.status === "published"
+  );
+  const registrationEnabled = settings.registration_enabled_globally !== "false";
+  const canRegister = registrationEnabled && openEvents.length > 0;
   const featured = events[0] ?? null;
 
   return (
@@ -54,19 +53,24 @@ export default async function HomePage() {
             </p>
 
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link
-                href="/register"
-                className={`inline-flex items-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold shadow-sm transition ${accent.primary}`}
-              >
-                Register Your Team
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/events"
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900/70 px-5 py-3 text-sm font-semibold text-slate-100 transition hover:bg-slate-800"
-              >
-                Explore Events
-              </Link>
+              {canRegister ? (
+                <Link
+                  href="/register"
+                  className={`inline-flex items-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold shadow-sm transition ${accent.primary}`}
+                >
+                  Register Team
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              ) : (
+                <Link
+                  href="/register"
+                  className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/80 px-5 py-3 text-sm font-semibold text-slate-300 transition hover:bg-slate-800"
+                >
+                  {!registrationEnabled
+                    ? "Registration Closed"
+                    : "Registration Unavailable"}
+                </Link>
+              )}
               <Link
                 href="/status"
                 className="inline-flex items-center gap-2 rounded-lg border border-slate-800 px-5 py-3 text-sm font-medium text-slate-300 transition hover:border-slate-600 hover:text-white"
@@ -99,79 +103,26 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Announcements */}
-      {announcements.length > 0 && (
-        <section className="border-b border-slate-200 bg-white">
-          <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-            <div className="flex items-center justify-between gap-4">
-              <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
-                <Megaphone className={`h-5 w-5 ${accent.text}`} />
-                Latest Announcements
+      {/* Events / Tracks — shown only when multiple events exist */}
+      {events.length > 1 && (
+        <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+                Events & Tracks
               </h2>
-              <Link
-                href="/announcements"
-                className={`text-xs font-semibold hover:underline ${accent.text}`}
-              >
-                View all
-              </Link>
+              <p className="mt-1 text-sm text-slate-600">
+                View active event tracks, capacity limits, fees, and rules.
+              </p>
             </div>
-            <div className="mt-5 grid gap-4 md:grid-cols-2">
-              {announcements.map((a) => (
-                <article
-                  key={a.id}
-                  className="rounded-xl border border-slate-200 bg-slate-50/70 p-4"
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <StatusBadge status={a.priority} />
-                    {Boolean(a.pinned) && (
-                      <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                        Pinned
-                      </span>
-                    )}
-                    {Boolean(a.is_sample) && <SampleBadge label="Sample" />}
-                  </div>
-                  <h3 className="mt-2 text-sm font-bold text-slate-900">{a.title}</h3>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-600">{a.body}</p>
-                </article>
-              ))}
-            </div>
+            <Link
+              href="/events"
+              className={`inline-flex items-center gap-1 text-sm font-semibold hover:underline ${accent.text}`}
+            >
+              All events <ArrowRight className="h-4 w-4" />
+            </Link>
           </div>
-        </section>
-      )}
 
-      {/* Events / Tracks */}
-      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-              Events & Tracks
-            </h2>
-            <p className="mt-1 text-sm text-slate-600">
-              All event details, capacity limits, fees, and rules are managed live from the Admin Dashboard.
-            </p>
-          </div>
-          <Link
-            href="/events"
-            className={`inline-flex items-center gap-1 text-sm font-semibold hover:underline ${accent.text}`}
-          >
-            All events <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
-
-        {events.length === 0 ? (
-          <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-            <h3 className="text-base font-semibold text-slate-900">
-              No published events yet
-            </h3>
-            <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
-              This platform is running in clean template mode. Add and publish your first event in{" "}
-              <Link href="/admin/events" className={`font-semibold underline ${accent.text}`}>
-                Admin Dashboard → Events
-              </Link>
-              , or run <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">npm run seed:dev</code> for sample records during development.
-            </p>
-          </div>
-        ) : (
           <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {events.map((evt) => (
               <div
@@ -226,8 +177,8 @@ export default async function HomePage() {
               </div>
             ))}
           </div>
-        )}
-      </section>
+        </section>
+      )}
 
       {/* Featured Event Highlights (Schedule / Prizes / Rules) */}
       {featured &&
@@ -335,13 +286,21 @@ export default async function HomePage() {
                 Transparent 3-step verification flow with OCR assistance for event organizers.
               </p>
             </div>
-            <Link
-              href="/register"
-              className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold transition ${accent.primary}`}
-            >
-              <ClipboardCheck className="h-4 w-4" />
-              Start Registration
-            </Link>
+            {canRegister ? (
+              <Link
+                href="/register"
+                className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold transition ${accent.primary}`}
+              >
+                <ClipboardCheck className="h-4 w-4" />
+                Register Team
+              </Link>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-100 px-4 py-2 text-xs font-semibold text-slate-600">
+                {!registrationEnabled
+                  ? "Registration Closed"
+                  : "Registration Unavailable"}
+              </span>
+            )}
           </div>
           <div className="mt-6 grid gap-4 md:grid-cols-3">
             {[

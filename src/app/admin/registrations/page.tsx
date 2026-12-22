@@ -9,20 +9,28 @@ export default async function AdminRegistrationsPage() {
   const admin = await getCurrentAdmin();
   if (!admin) redirect("/admin/login");
 
+  const canDecide = ["super_admin", "organizer"].includes(admin.role);
+
   return (
     <AdminShell admin={admin}>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Registrations & Teams
-          </h1>
-          <p className="text-sm text-slate-600">
-            Search, filter, inspect full team rosters, update statuses, and export formula-safe CSV sheets.
-          </p>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+              Registrations
+            </h1>
+            <p className="mt-1 text-sm text-slate-600">
+              Review participant rosters and approve or decline registrations independently of payment verification.
+            </p>
+          </div>
+          {!canDecide && (
+            <div className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600">
+              Read-only view (Verifier role)
+            </div>
+          )}
         </div>
-        <AdminRegistrationsClient
-          canExport={["super_admin", "organizer"].includes(admin.role)}
-        />
+
+        <AdminRegistrationsClient canDecide={canDecide} />
       </div>
     </AdminShell>
   );

@@ -11,7 +11,7 @@ import type {
   RegistrationsRepository,
   RegistrationStatusLookupRow,
 } from "../contracts";
-import type { RegistrationStatus } from "../../types";
+import type { EntityId, RegistrationStatus } from "../../types";
 
 export const sqliteRegistrationsRepository: RegistrationsRepository = {
   async countActiveByEvent(eventId: number): Promise<number> {
@@ -108,6 +108,10 @@ export const sqliteRegistrationsRepository: RegistrationsRepository = {
       where.push("r.status = ?");
       params.push(filters.status);
     }
+    if (filters.reviewStatus && filters.reviewStatus !== "all") {
+      where.push("r.review_status = ?");
+      params.push(filters.reviewStatus);
+    }
     if (filters.sample === "only") {
       where.push("r.is_sample = 1");
     } else if (filters.sample === "exclude") {
@@ -131,6 +135,8 @@ export const sqliteRegistrationsRepository: RegistrationsRepository = {
       .prepare(`
         SELECT
           r.id, r.registration_code, r.event_id, r.team_id, r.status,
+          r.review_status, r.review_reason, r.review_decided_by, r.review_decided_at,
+          (SELECT au.full_name FROM admin_users au WHERE au.id = r.review_decided_by LIMIT 1) AS review_decided_by_name,
           r.amount_due, r.payment_required, r.notes, r.is_sample,
           r.created_at, r.updated_at, r.reviewed_at,
           e.title AS event_title,
@@ -155,6 +161,12 @@ export const sqliteRegistrationsRepository: RegistrationsRepository = {
 
     return rows.map((row) => ({
       ...toPlainObject(row),
+      review_status: row.review_status || "pending",
+      review_reason: row.review_reason || "",
+      review_decided_by: row.review_decided_by ?? null,
+      review_decided_by_name: row.review_decided_by_name ?? null,
+      review_decided_at: row.review_decided_at ?? null,
+      review_schema_ready: true,
       members: toPlainArray(
         getMembers.all(row.team_id) as unknown as AdminRegistrationRow["members"]
       ),
@@ -296,5 +308,31 @@ export const sqliteRegistrationsRepository: RegistrationsRepository = {
       `)
       .run(status, notes, reviewedBy, id);
     return res.changes > 0;
+  },
+
+  async decideReview(input: {
+    id: EntityId;
+    decision: "approved" | "declined";
+    reason: string;
+    decidedBy: EntityId;
+  }): Promise<{ ok: true } | { ok: false; code: "NOT_FOUND" | "ALREADY_DECIDED" | "SCHEMA_MISSING" }> {
+    const db = getDb();
+    const numericId = Number(input.id);
+    const existing = db
+      .prepare("SELECT id, review_status FROM registrations WHERE id = ?")
+      .get(numericId) as { id: number; review_status: string } | undefined;
+    if (!existing) return { ok: false, code: "NOT_FOUND" };
+    if (existing.review_status !== "pending") return { ok: false, code: "ALREADY_DECIDED" };
+
+    // Conditional update prevents concurrent duplicate decisions and NEVER touches payment status
+    const res = db
+      .prepare(`
+        UPDATE registrations
+        SET review_status = ?, review_reason = ?, review_decided_by = ?, review_decided_at = datetime('now'), updated_at = datetime('now')
+        WHERE id = ? AND review_status = 'pending'
+      `)
+      .run(input.decision, input.reason, Number(input.decidedBy), numericId);
+    if (res.changes === 0) return { ok: false, code: "ALREADY_DECIDED" };
+    return { ok: true };
   },
 };

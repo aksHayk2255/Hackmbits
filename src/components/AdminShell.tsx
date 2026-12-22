@@ -6,8 +6,6 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   Settings,
-  CalendarDays,
-  Megaphone,
   Users,
   CreditCard,
   UserCog,
@@ -22,8 +20,6 @@ const NAV_ITEMS = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard, roles: ["super_admin", "organizer", "verifier"] },
   { href: "/admin/payments", label: "Payments & OCR", icon: CreditCard, roles: ["super_admin", "organizer", "verifier"] },
   { href: "/admin/registrations", label: "Registrations", icon: Users, roles: ["super_admin", "organizer", "verifier"] },
-  { href: "/admin/events", label: "Events", icon: CalendarDays, roles: ["super_admin", "organizer"] },
-  { href: "/admin/announcements", label: "Announcements", icon: Megaphone, roles: ["super_admin", "organizer"] },
   { href: "/admin/settings", label: "Site Settings", icon: Settings, roles: ["super_admin", "organizer"] },
   { href: "/admin/dev-data", label: "Template & Data", icon: Database, roles: ["super_admin"] },
   { href: "/admin/users", label: "Admin Users", icon: UserCog, roles: ["super_admin"] },
@@ -109,15 +105,25 @@ export function AdminShell({
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
           <div className="text-sm font-bold text-slate-900">EventHub Admin</div>
           <div className="flex flex-wrap gap-2">
-            {visibleNav.slice(0, 5).map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="rounded bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-700"
-              >
-                {item.label}
-              </Link>
-            ))}
+            {visibleNav.map((item) => {
+              const active =
+                item.href === "/admin"
+                  ? pathname === "/admin"
+                  : pathname.startsWith(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`rounded px-2 py-1 text-[11px] font-medium transition ${
+                    active
+                      ? "bg-indigo-600 text-white"
+                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
             <button
               type="button"
               onClick={handleLogout}
