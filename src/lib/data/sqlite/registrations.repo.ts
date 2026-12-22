@@ -34,6 +34,35 @@ export const sqliteRegistrationsRepository: RegistrationsRepository = {
     ).cnt;
   },
 
+  async getLiveCounts() {
+    const db = getDb();
+    const activeRegistrations = (
+      db
+        .prepare(
+          "SELECT COUNT(*) as cnt FROM registrations WHERE status != 'cancelled' AND review_status != 'declined'"
+        )
+        .get() as { cnt: number }
+    ).cnt;
+    const activeTeams = (
+      db
+        .prepare(
+          "SELECT COUNT(DISTINCT team_id) as cnt FROM registrations WHERE status != 'cancelled' AND review_status != 'declined'"
+        )
+        .get() as { cnt: number }
+    ).cnt;
+    const activeParticipants = (
+      db
+        .prepare(`
+          SELECT COUNT(*) as cnt
+          FROM participants p
+          JOIN registrations r ON r.team_id = p.team_id
+          WHERE r.status != 'cancelled' AND r.review_status != 'declined'
+        `)
+        .get() as { cnt: number }
+    ).cnt;
+    return { activeRegistrations, activeTeams, activeParticipants };
+  },
+
   async findPaymentInfoByCode(code: string): Promise<RegistrationPaymentInfoRow | null> {
     const db = getDb();
     const row = db
@@ -79,7 +108,9 @@ export const sqliteRegistrationsRepository: RegistrationsRepository = {
     const row = db
       .prepare(`
         SELECT
-          r.id, r.registration_code, r.status, r.amount_due, r.payment_required, r.created_at, r.updated_at,
+          r.id, r.registration_code, r.status,
+          r.review_status, r.review_reason, r.review_decided_at,
+          r.amount_due, r.payment_required, r.created_at, r.updated_at,
           r.is_sample,
           e.title AS event_title, e.slug AS event_slug, e.date_label, e.venue,
           t.id AS team_id, t.team_code, t.name AS team_name, t.institution, t.track
@@ -93,7 +124,14 @@ export const sqliteRegistrationsRepository: RegistrationsRepository = {
       .get(code.toUpperCase(), leaderEmail.toLowerCase()) as
       | RegistrationStatusLookupRow
       | undefined;
-    return row ? toPlainObject(row) : null;
+    return row
+      ? toPlainObject({
+          ...row,
+          review_status: row.review_status || "pending",
+          review_reason: row.review_reason || "",
+          review_decided_at: row.review_decided_at ?? null,
+        })
+      : null;
   },
 
   async listAdmin(filters: AdminRegistrationFilters): Promise<AdminRegistrationRow[]> {
@@ -334,5 +372,39 @@ export const sqliteRegistrationsRepository: RegistrationsRepository = {
       .run(input.decision, input.reason, Number(input.decidedBy), numericId);
     if (res.changes === 0) return { ok: false, code: "ALREADY_DECIDED" };
     return { ok: true };
+  },
+
+  async deleteCascadeById(id: EntityId) {
+    const db = getDb();
+    const numericId = Number(id);
+    const existing = db
+      .prepare(`
+        SELECT r.id, r.team_id, r.registration_code, t.name AS team_name
+        FROM registrations r
+        JOIN teams t ON t.id = r.team_id
+        WHERE r.id = ?
+      `)
+      .get(numericId) as
+      | { id: number; team_id: number; registration_code: string; team_name: string }
+      | undefined;
+
+    if (!existing) return { deleted: false, screenshot_paths: [] };
+
+    const shots = db
+      .prepare("SELECT screenshot_path FROM payment_submissions WHERE registration_id = ?")
+      .all(numericId) as Array<{ screenshot_path: string }>;
+    const screenshotPaths = shots
+      .map((s) => s.screenshot_path)
+      .filter((p) => Boolean(p && p.trim()));
+
+    // Deleting the parent team cascades participants, registrations, and payment_submissions
+    db.prepare("DELETE FROM teams WHERE id = ?").run(existing.team_id);
+
+    return {
+      deleted: true,
+      registration_code: existing.registration_code,
+      team_name: existing.team_name,
+      screenshot_paths: screenshotPaths,
+    };
   },
 };

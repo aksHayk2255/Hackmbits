@@ -55,3 +55,30 @@ test("[Registration Review] AdminRegistrationsClient renders Approve/Decline mod
   assert.match(ui, /role="dialog"/);
   assert.match(ui, /Pending review/);
 });
+
+test("[Registration Review] Participant status uses authoritative review_status and never auto-confirms", () => {
+  const statusApi = fs.readFileSync(
+    path.join(REPO_ROOT, "src/app/api/public/status/route.ts"),
+    "utf8"
+  );
+  assert.match(statusApi, /review_status:\s*reg\.review_status \|\| "pending"/);
+  assert.match(statusApi, /no-store/);
+
+  const statusClient = fs.readFileSync(
+    path.join(REPO_ROOT, "src/components/StatusLookupClient.tsx"),
+    "utf8"
+  );
+  assert.match(statusClient, /PENDING — Awaiting Admin Approval/);
+  assert.match(statusClient, /Congratulations! Your registration has been confirmed by the event administrator\./);
+  assert.match(statusClient, /DECLINED/);
+  assert.match(statusClient, /Awaiting Payment/);
+  assert.match(statusClient, /Payment Submitted/);
+  assert.match(statusClient, /Under Verification/);
+
+  const regForm = fs.readFileSync(
+    path.join(REPO_ROOT, "src/components/RegistrationForm.tsx"),
+    "utf8"
+  );
+  assert.match(regForm, /Your registration has been submitted successfully and is awaiting administrator approval\./);
+  assert.doesNotMatch(regForm, /Registration Confirmed!/);
+});

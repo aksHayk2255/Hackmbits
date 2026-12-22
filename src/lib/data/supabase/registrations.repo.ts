@@ -70,6 +70,50 @@ export function createSupabaseRegistrationsRepository(
       return count || 0;
     },
 
+    async getLiveCounts() {
+      const client = getClient();
+      let { data, error } = await client
+        .from("registrations")
+        .select("team_id, status, review_status")
+        .neq("status", "cancelled");
+
+      if (
+        error &&
+        (error.code === "42703" ||
+          error.code === "PGRST204" ||
+          /review_status/.test(error.message || ""))
+      ) {
+        const retry = await client
+          .from("registrations")
+          .select("team_id, status")
+          .neq("status", "cancelled");
+        data = retry.data as typeof data;
+        error = retry.error;
+      }
+
+      if (error) throwMappedSupabaseError("registrations.getLiveCounts", error);
+      const activeRows = ((data || []) as Array<{ team_id: string; review_status?: string }>).filter(
+        (r) => r.review_status !== "declined"
+      );
+      const activeTeamIds = Array.from(new Set(activeRows.map((r) => r.team_id)));
+
+      let activeParticipants = 0;
+      if (activeTeamIds.length > 0) {
+        const { count, error: pErr } = await client
+          .from("participants")
+          .select("id", { count: "exact", head: true })
+          .in("team_id", activeTeamIds);
+        if (pErr) throwMappedSupabaseError("registrations.getLiveCounts.participants", pErr);
+        activeParticipants = count || 0;
+      }
+
+      return {
+        activeRegistrations: activeRows.length,
+        activeTeams: activeTeamIds.length,
+        activeParticipants,
+      };
+    },
+
     async findPaymentInfoByCode(code: string): Promise<RegistrationPaymentInfoRow | null> {
       const client = getClient();
       const { data, error } = await client
@@ -150,13 +194,28 @@ export function createSupabaseRegistrationsRepository(
       leaderEmail: string
     ): Promise<RegistrationStatusLookupRow | null> {
       const client = getClient();
-      const { data, error } = await client
-        .from("registrations")
-        .select(
-          "id, registration_code, status, amount_due, payment_required, is_sample, created_at, updated_at, team_id, teams(team_code, name, institution, track, events(title, slug, date_label, venue))"
-        )
-        .eq("registration_code", code.trim().toUpperCase())
-        .maybeSingle();
+      const build = (withReview: boolean) =>
+        client
+          .from("registrations")
+          .select(
+            withReview
+              ? "id, registration_code, status, review_status, review_reason, review_decided_at, amount_due, payment_required, is_sample, created_at, updated_at, team_id, teams(team_code, name, institution, track, events(title, slug, date_label, venue))"
+              : "id, registration_code, status, amount_due, payment_required, is_sample, created_at, updated_at, team_id, teams(team_code, name, institution, track, events(title, slug, date_label, venue))"
+          )
+          .eq("registration_code", code.trim().toUpperCase())
+          .maybeSingle();
+
+      let { data, error } = await build(true);
+      if (
+        error &&
+        (error.code === "42703" ||
+          error.code === "PGRST204" ||
+          /review_status|review_reason|review_decided/.test(error.message || ""))
+      ) {
+        const retry = await build(false);
+        data = retry.data;
+        error = retry.error;
+      }
 
       if (error) throwMappedSupabaseError("registrations.findStatusLookup", error);
       if (!data) return null;
@@ -177,6 +236,9 @@ export function createSupabaseRegistrationsRepository(
         id: r.id,
         registration_code: r.registration_code,
         status: r.status,
+        review_status: r.review_status || "pending",
+        review_reason: r.review_reason || "",
+        review_decided_at: r.review_decided_at ?? null,
         amount_due: Number(r.amount_due),
         payment_required: r.payment_required ? 1 : 0,
         is_sample: r.is_sample ? 1 : 0,
@@ -519,6 +581,44 @@ export function createSupabaseRegistrationsRepository(
         return { ok: false, code: "ALREADY_DECIDED" };
       }
       return { ok: true };
+    },
+
+    async deleteCascadeById(id: EntityId) {
+      const client = getClient();
+      const { data: existing, error: readErr } = await client
+        .from("registrations")
+        .select("id, team_id, registration_code, teams(name)")
+        .eq("id", String(id))
+        .maybeSingle();
+
+      if (readErr) throwMappedSupabaseError("registrations.deleteCascade.read", readErr);
+      if (!existing) return { deleted: false, screenshot_paths: [] };
+
+      const row = existing as unknown as {
+        id: string;
+        team_id: string;
+        registration_code: string;
+        teams: { name: string } | null;
+      };
+
+      const { data: shots } = await client
+        .from("payment_submissions")
+        .select("screenshot_path")
+        .eq("registration_id", row.id);
+      const screenshotPaths = ((shots || []) as Array<{ screenshot_path: string }>)
+        .map((s) => s.screenshot_path)
+        .filter((p) => Boolean(p && p.trim()));
+
+      // Deleting the parent team cascades participants, registrations, and payment_submissions
+      const { error: delErr } = await client.from("teams").delete().eq("id", row.team_id);
+      if (delErr) throwMappedSupabaseError("registrations.deleteCascade.team", delErr);
+
+      return {
+        deleted: true,
+        registration_code: row.registration_code,
+        team_name: row.teams?.name || "",
+        screenshot_paths: screenshotPaths,
+      };
     },
   };
 }

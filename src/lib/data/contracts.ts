@@ -220,6 +220,9 @@ export interface RegistrationStatusLookupRow {
   id: EntityId;
   registration_code: string;
   status: RegistrationStatus;
+  review_status: RegistrationReviewStatus;
+  review_reason: string;
+  review_decided_at: string | null;
   amount_due: number;
   payment_required: number;
   is_sample: number;
@@ -454,9 +457,16 @@ export interface ParticipantsRepository {
   countAll(): Promise<number>;
 }
 
+export interface LiveRegistrationCounts {
+  activeRegistrations: number;
+  activeTeams: number;
+  activeParticipants: number;
+}
+
 export interface RegistrationsRepository {
   countActiveByEvent(eventId: EntityId): Promise<number>;
   countAllNonCancelled(): Promise<number>;
+  getLiveCounts(): Promise<LiveRegistrationCounts>;
   findPaymentInfoByCode(code: string): Promise<RegistrationPaymentInfoRow | null>;
   findByCodeAndLeaderEmail(
     code: string,
@@ -482,6 +492,14 @@ export interface RegistrationsRepository {
     reason: string;
     decidedBy: EntityId;
   }): Promise<{ ok: true } | { ok: false; code: "NOT_FOUND" | "ALREADY_DECIDED" | "SCHEMA_MISSING" }>;
+  deleteCascadeById(
+    id: EntityId
+  ): Promise<{
+    deleted: boolean;
+    registration_code?: string;
+    team_name?: string;
+    screenshot_paths: string[];
+  }>;
 }
 
 export interface PaymentsRepository {

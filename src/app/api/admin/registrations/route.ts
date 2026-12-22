@@ -4,6 +4,7 @@ import { getDataLayer } from "@/lib/data";
 import { parseEntityId } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export async function GET(req: NextRequest) {
   const auth = await requireAdminApi();
@@ -34,5 +35,8 @@ export async function GET(req: NextRequest) {
     offset: Number.isFinite(offsetRaw) && offsetRaw >= 0 ? offsetRaw : undefined,
   });
 
-  return NextResponse.json({ registrations });
+  return NextResponse.json(
+    { registrations },
+    { headers: { "Cache-Control": "no-store, max-age=0" } }
+  );
 }

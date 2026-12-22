@@ -8,6 +8,9 @@ import {
   Loader2,
   AlertCircle,
   ArrowRight,
+  CheckCircle2,
+  Clock,
+  XCircle,
 } from "lucide-react";
 import { StatusBadge, SampleBadge } from "./StatusBadge";
 
@@ -15,6 +18,9 @@ interface StatusResult {
   registration: {
     registration_code: string;
     status: string;
+    review_status: "pending" | "approved" | "declined";
+    review_reason: string;
+    review_decided_at: string | null;
     amount_due: number;
     payment_required: boolean;
     is_sample: boolean;
@@ -47,6 +53,47 @@ interface StatusResult {
   }>;
 }
 
+function resolvePaymentStatusDisplay(
+  reg: StatusResult["registration"],
+  submissions: StatusResult["submissions"]
+): { label: string; className: string } {
+  if (!reg.payment_required && reg.amount_due <= 0) {
+    return {
+      label: "Not Required",
+      className: "bg-slate-100 text-slate-700 ring-1 ring-slate-200",
+    };
+  }
+  const latest = submissions[0];
+  if (latest?.verification_status === "approved" || reg.status === "verified") {
+    return {
+      label: "Verified",
+      className: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200",
+    };
+  }
+  if (latest?.verification_status === "rejected" || reg.status === "rejected") {
+    return {
+      label: "Rejected",
+      className: "bg-rose-50 text-rose-700 ring-1 ring-rose-200",
+    };
+  }
+  if (latest?.verification_status === "flagged") {
+    return {
+      label: "Under Verification",
+      className: "bg-amber-50 text-amber-800 ring-1 ring-amber-200",
+    };
+  }
+  if (latest?.verification_status === "pending" || reg.status === "payment_submitted") {
+    return {
+      label: "Payment Submitted",
+      className: "bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200",
+    };
+  }
+  return {
+    label: "Awaiting Payment",
+    className: "bg-slate-100 text-slate-700 ring-1 ring-slate-200",
+  };
+}
+
 export function StatusLookupClient({
   initialCode,
   initialEmail,
@@ -68,6 +115,7 @@ export function StatusLookupClient({
     try {
       const res = await fetch("/api/public/status", {
         method: "POST",
+        cache: "no-store",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           registration_code: code.trim(),
@@ -153,15 +201,65 @@ export function StatusLookupClient({
         </button>
       </form>
 
-      {data && (
+      {data && (() => {
+        const reviewStatus = data.registration.review_status || "pending";
+        const paymentDisplay = resolvePaymentStatusDisplay(
+          data.registration,
+          data.submissions
+        );
+        return (
         <div className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+          {/* Authoritative Registration Approval Status Banner */}
+          {reviewStatus === "approved" ? (
+            <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
+              <div>
+                <div className="text-sm font-bold uppercase tracking-wide">
+                  CONFIRMED
+                </div>
+                <p className="mt-0.5 text-xs">
+                  Congratulations! Your registration has been confirmed by the event administrator.
+                </p>
+              </div>
+            </div>
+          ) : reviewStatus === "declined" ? (
+            <div className="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-900">
+              <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" aria-hidden="true" />
+              <div>
+                <div className="text-sm font-bold uppercase tracking-wide">
+                  DECLINED
+                </div>
+                <p className="mt-0.5 text-xs">
+                  Your registration was declined by the event administrator.
+                </p>
+                {data.registration.review_reason && (
+                  <p className="mt-2 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs text-rose-800">
+                    <span className="font-semibold">Reason:</span>{" "}
+                    {data.registration.review_reason}
+                  </p>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
+              <Clock className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" aria-hidden="true" />
+              <div>
+                <div className="text-sm font-bold uppercase tracking-wide">
+                  PENDING — Awaiting Admin Approval
+                </div>
+                <p className="mt-0.5 text-xs text-amber-900">
+                  Your registration has been submitted successfully and is awaiting administrator approval.
+                </p>
+              </div>
+            </div>
+          )}
+
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <code className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs font-bold text-slate-900">
                   {data.registration.registration_code}
                 </code>
-                <StatusBadge status={data.registration.status} />
                 {data.registration.is_sample && <SampleBadge label="Sample" />}
               </div>
               <h2 className="mt-2 text-xl font-bold text-slate-900">
@@ -176,7 +274,7 @@ export function StatusLookupClient({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
               >
                 <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-                Print Confirmation
+                {reviewStatus === "approved" ? "Print Confirmation" : "Print Summary"}
               </button>
               {data.registration.payment_required &&
                 ["pending_payment", "rejected"].includes(data.registration.status) && (
@@ -190,6 +288,38 @@ export function StatusLookupClient({
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </Link>
                 )}
+            </div>
+          </div>
+
+          {/* Two Independent Status Cards */}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
+              <div className="text-slate-500">Registration Status</div>
+              <div className="mt-1.5">
+                {reviewStatus === "approved" ? (
+                  <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                    Confirmed
+                  </span>
+                ) : reviewStatus === "declined" ? (
+                  <span className="inline-flex items-center rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700 ring-1 ring-rose-200">
+                    Declined
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-200">
+                    Pending
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
+              <div className="text-slate-500">Payment Status</div>
+              <div className="mt-1.5">
+                <span
+                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${paymentDisplay.className}`}
+                >
+                  {paymentDisplay.label}
+                </span>
+              </div>
             </div>
           </div>
 
@@ -259,7 +389,8 @@ export function StatusLookupClient({
             </div>
           )}
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

@@ -141,9 +141,12 @@ export async function POST(req: NextRequest) {
         registration_code: result.registration_code,
         team_code: result.team_code,
         status: result.status,
+        review_status: "pending",
         payment_required: result.payment_required,
         amount_due: result.amount_due,
         leader_email: result.leader_email,
+        message:
+          "Your registration has been submitted successfully and is awaiting administrator approval.",
       },
       { status: 201 }
     );

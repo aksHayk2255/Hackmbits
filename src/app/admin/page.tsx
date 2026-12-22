@@ -9,12 +9,14 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { AdminShell } from "@/components/AdminShell";
+import { AdminLiveSync } from "@/components/AdminLiveSync";
 import { SampleBadge, StatusBadge } from "@/components/StatusBadge";
 import { countAdminUsers, getCurrentAdmin } from "@/lib/auth";
 import { getDataLayer } from "@/lib/data";
 import { getTemplateReadinessReport } from "@/lib/repositories";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export default async function AdminOverviewPage() {
   if ((await countAdminUsers()) === 0) redirect("/admin/setup");
@@ -23,27 +25,25 @@ export default async function AdminOverviewPage() {
 
   const repo = getDataLayer();
   const [
-    teamsTotal,
-    registrationsTotal,
-    participantsTotal,
+    liveCounts,
     pendingPayments,
     verifiedRevenue,
     readiness,
     recentRegistrations,
     pendingQueue,
   ] = await Promise.all([
-    repo.teams.countAll(),
-    repo.registrations.countAllNonCancelled(),
-    repo.participants.countAll(),
+    repo.registrations.getLiveCounts(),
     repo.payments.countPendingOrFlagged(),
     repo.payments.sumApprovedAmount(),
     getTemplateReadinessReport(),
     repo.registrations.listRecentSummary(6),
     repo.payments.listPendingQueueSummary(6),
   ]);
+  const { activeTeams: teamsTotal, activeRegistrations: registrationsTotal, activeParticipants: participantsTotal } = liveCounts;
 
   return (
     <AdminShell admin={admin}>
+      <AdminLiveSync />
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">

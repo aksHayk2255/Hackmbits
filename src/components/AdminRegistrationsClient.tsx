@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
   XCircle,
@@ -17,6 +18,7 @@ import {
   CreditCard,
   Clock,
   AlertTriangle,
+  Trash2,
 } from "lucide-react";
 
 type ReviewStatus = "pending" | "approved" | "declined";
@@ -151,34 +153,69 @@ function PaymentBadge({ row }: { row: RegistrationRow }) {
   );
 }
 
-export function AdminRegistrationsClient({ canDecide }: { canDecide: boolean }) {
+export function AdminRegistrationsClient({
+  canDecide,
+  canDelete = false,
+}: {
+  canDecide: boolean;
+  canDelete?: boolean;
+}) {
+  const router = useRouter();
   const [rows, setRows] = useState<RegistrationRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [reviewFilter, setReviewFilter] = useState<"all" | ReviewStatus>("all");
   const [selectedId, setSelectedId] = useState<string | number | null>(null);
   const [confirmingDecline, setConfirmingDecline] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [declineReason, setDeclineReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "error"; text: string } | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const qs = new URLSearchParams();
-      if (reviewFilter !== "all") qs.set("review_status", reviewFilter);
-      if (search.trim()) qs.set("q", search.trim());
-      const res = await fetch(`/api/admin/registrations?${qs.toString()}`);
-      const data = await res.json();
-      if (res.ok) setRows(data.registrations || []);
-    } finally {
-      setLoading(false);
-    }
-  }, [reviewFilter, search]);
+  const load = useCallback(
+    async (silent = false) => {
+      if (!silent) setLoading(true);
+      try {
+        const qs = new URLSearchParams();
+        if (reviewFilter !== "all") qs.set("review_status", reviewFilter);
+        if (search.trim()) qs.set("q", search.trim());
+        const res = await fetch(`/api/admin/registrations?${qs.toString()}`, {
+          cache: "no-store",
+        });
+        const data = await res.json();
+        if (res.ok) setRows(data.registrations || []);
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [reviewFilter, search]
+  );
 
   useEffect(() => {
-    load();
+    load(false);
   }, [load]);
+
+  // Keep registrations synchronized live with Supabase (including direct DB deletions)
+  useEffect(() => {
+    const syncNow = () => {
+      if (
+        document.visibilityState === "visible" &&
+        !submitting &&
+        !confirmingDecline &&
+        !confirmingDelete
+      ) {
+        load(true);
+      }
+    };
+    window.addEventListener("focus", syncNow);
+    document.addEventListener("visibilitychange", syncNow);
+    const timer = window.setInterval(syncNow, 10_000);
+    return () => {
+      window.removeEventListener("focus", syncNow);
+      document.removeEventListener("visibilitychange", syncNow);
+      window.clearInterval(timer);
+    };
+  }, [load, submitting, confirmingDecline, confirmingDelete]);
 
   const selected = useMemo(
     () => rows.find((r) => String(r.id) === String(selectedId)) ?? null,
@@ -190,6 +227,7 @@ export function AdminRegistrationsClient({ canDecide }: { canDecide: boolean }) 
   const closeModal = useCallback(() => {
     setSelectedId(null);
     setConfirmingDecline(false);
+    setConfirmingDelete(false);
     setDeclineReason("");
     setFeedback(null);
   }, []);
@@ -230,9 +268,33 @@ export function AdminRegistrationsClient({ canDecide }: { canDecide: boolean }) 
             ? "Registration approved. Payment verification remains independent."
             : "Registration declined. Payment status was not changed.",
       });
-      await load();
+      await load(true);
+      router.refresh();
     } catch {
       setFeedback({ type: "error", text: "Network error while saving decision." });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDeleteRegistration = async () => {
+    if (!selected) return;
+    setSubmitting(true);
+    setFeedback(null);
+    try {
+      const res = await fetch(`/api/admin/registrations/${selected.id}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFeedback({ type: "error", text: data.error || "Could not remove registration." });
+        return;
+      }
+      closeModal();
+      await load(true);
+      router.refresh();
+    } catch {
+      setFeedback({ type: "error", text: "Network error while removing registration." });
     } finally {
       setSubmitting(false);
     }
@@ -335,6 +397,7 @@ export function AdminRegistrationsClient({ canDecide }: { canDecide: boolean }) 
                       onClick={() => {
                         setSelectedId(r.id);
                         setConfirmingDecline(false);
+                        setConfirmingDelete(false);
                         setDeclineReason("");
                         setFeedback(null);
                       }}
@@ -386,6 +449,7 @@ export function AdminRegistrationsClient({ canDecide }: { canDecide: boolean }) 
                 onClick={() => {
                   setSelectedId(r.id);
                   setConfirmingDecline(false);
+                  setConfirmingDelete(false);
                   setDeclineReason("");
                   setFeedback(null);
                 }}
@@ -648,6 +712,47 @@ export function AdminRegistrationsClient({ canDecide }: { canDecide: boolean }) 
                       Cancel
                     </button>
                   </div>
+                </div>
+              )}
+
+              {/* Remove Registration Panel (super_admin only) */}
+              {canDelete && !confirmingDecline && (
+                <div className="border-t border-slate-100 pt-3">
+                  {!confirmingDelete ? (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmingDelete(true)}
+                      className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 hover:text-rose-700"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Remove registration &amp; team from Supabase
+                    </button>
+                  ) : (
+                    <div className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-900 space-y-2.5">
+                      <p>
+                        Permanently remove team <strong>{selected.team_name}</strong> ({selected.member_count} participant(s)) and update all dashboard counts immediately?
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={handleDeleteRegistration}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-rose-500 disabled:opacity-60"
+                        >
+                          {submitting && <Loader2 className="h-3 w-3 animate-spin" />}
+                          Confirm Remove
+                        </button>
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => setConfirmingDelete(false)}
+                          className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

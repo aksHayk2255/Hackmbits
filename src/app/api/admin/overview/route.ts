@@ -4,6 +4,7 @@ import { getDataLayer } from "@/lib/data";
 import { getSampleCounts, getTemplateReadinessReport } from "@/lib/repositories";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export async function GET() {
   const auth = await requireAdminApi();
@@ -12,9 +13,7 @@ export async function GET() {
   const repo = getDataLayer();
   const [
     eventsTotal,
-    registrationsTotal,
-    teamsTotal,
-    participantsTotal,
+    liveCounts,
     pendingPayments,
     verifiedRevenue,
     readiness,
@@ -23,9 +22,7 @@ export async function GET() {
     pendingQueue,
   ] = await Promise.all([
     repo.events.countAll(),
-    repo.registrations.countAllNonCancelled(),
-    repo.teams.countAll(),
-    repo.participants.countAll(),
+    repo.registrations.getLiveCounts(),
     repo.payments.countPendingOrFlagged(),
     repo.payments.sumApprovedAmount(),
     getTemplateReadinessReport(),
@@ -34,18 +31,21 @@ export async function GET() {
     repo.payments.listPendingQueueSummary(6),
   ]);
 
-  return NextResponse.json({
-    kpis: {
-      eventsTotal,
-      registrationsTotal,
-      teamsTotal,
-      participantsTotal,
-      pendingPayments,
-      verifiedRevenue,
+  return NextResponse.json(
+    {
+      kpis: {
+        eventsTotal,
+        registrationsTotal: liveCounts.activeRegistrations,
+        teamsTotal: liveCounts.activeTeams,
+        participantsTotal: liveCounts.activeParticipants,
+        pendingPayments,
+        verifiedRevenue,
+      },
+      readiness,
+      sampleCounts,
+      recentRegistrations,
+      pendingQueue,
     },
-    readiness,
-    sampleCounts,
-    recentRegistrations,
-    pendingQueue,
-  });
+    { headers: { "Cache-Control": "no-store, max-age=0" } }
+  );
 }

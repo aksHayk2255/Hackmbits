@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logAudit, requireAdminApi } from "@/lib/auth";
 import { getDataLayer } from "@/lib/data";
 import { getClientIp, verifyCsrfOrigin } from "@/lib/security";
+import { deleteStoredPaymentScreenshot } from "@/lib/uploads";
 import { parseEntityId, registrationStatusUpdateSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
@@ -64,6 +65,47 @@ export async function PUT(
     entityType: "registration",
     entityId: regId,
     details: { status: parsed.data.status },
+    ipAddress: getClientIp(req),
+  });
+
+  return NextResponse.json({ ok: true });
+}
+
+export async function DELETE(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  if (!verifyCsrfOrigin(req)) {
+    return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
+  }
+  const auth = await requireAdminApi(["super_admin"]);
+  if (!auth.ok) return auth.response;
+
+  const { id } = await context.params;
+  const regId = parseEntityId(id);
+  if (!regId) {
+    return NextResponse.json({ error: "Invalid registration ID." }, { status: 400 });
+  }
+
+  const res = await getDataLayer().registrations.deleteCascadeById(regId);
+  if (!res.deleted) {
+    return NextResponse.json({ error: "Registration not found." }, { status: 404 });
+  }
+
+  for (const key of res.screenshot_paths) {
+    await deleteStoredPaymentScreenshot(key).catch(() => {});
+  }
+
+  await logAudit({
+    adminUserId: auth.admin.id,
+    action: "registration.deleted",
+    entityType: "registration",
+    entityId: regId,
+    details: {
+      registration_code: res.registration_code,
+      team_name: res.team_name,
+      deleted_screenshots: res.screenshot_paths.length,
+    },
     ipAddress: getClientIp(req),
   });
 

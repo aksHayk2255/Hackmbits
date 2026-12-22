@@ -4,12 +4,14 @@ import { AdminRegistrationsClient } from "@/components/AdminRegistrationsClient"
 import { getCurrentAdmin } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export default async function AdminRegistrationsPage() {
   const admin = await getCurrentAdmin();
   if (!admin) redirect("/admin/login");
 
   const canDecide = ["super_admin", "organizer"].includes(admin.role);
+  const canDelete = admin.role === "super_admin";
 
   return (
     <AdminShell admin={admin}>
@@ -30,7 +32,7 @@ export default async function AdminRegistrationsPage() {
           )}
         </div>
 
-        <AdminRegistrationsClient canDecide={canDecide} />
+        <AdminRegistrationsClient canDecide={canDecide} canDelete={canDelete} />
       </div>
     </AdminShell>
   );

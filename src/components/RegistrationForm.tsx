@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Trash2, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import { Plus, Trash2, Clock, AlertCircle, Loader2 } from "lucide-react";
 import type { EntityId, ParsedEvent } from "@/lib/types";
 
 interface MemberDraft {
@@ -73,8 +73,10 @@ export function RegistrationForm({
     registration_code: string;
     team_code: string;
     status: string;
+    review_status?: string;
     payment_required: boolean;
     leader_email: string;
+    message?: string;
   } | null>(null);
 
   const handleEventChange = (newId: string) => {
@@ -180,11 +182,13 @@ export function RegistrationForm({
 
   if (confirmation) {
     return (
-      <div className="rounded-2xl border border-emerald-200 bg-white p-8 text-center shadow-xs">
-        <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
-        <h2 className="mt-4 text-2xl font-bold text-slate-900">Registration Confirmed!</h2>
-        <p className="mt-2 text-sm text-slate-600">
-          This event has zero registration fee, so no payment submission is required. Save your code below.
+      <div className="rounded-2xl border border-amber-200 bg-white p-8 text-center shadow-xs">
+        <Clock className="mx-auto h-12 w-12 text-amber-500" />
+        <h2 className="mt-4 text-2xl font-bold text-slate-900">
+          Registration Submitted
+        </h2>
+        <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
+          Your registration has been submitted successfully and is awaiting administrator approval.
         </p>
         <div className="mx-auto mt-6 max-w-sm rounded-xl border border-slate-200 bg-slate-50 p-4 text-left text-sm">
           <div className="flex justify-between py-1">
@@ -195,14 +199,20 @@ export function RegistrationForm({
             <span className="text-slate-500">Team Code</span>
             <code className="font-mono font-semibold text-slate-800">{confirmation.team_code}</code>
           </div>
-          <div className="flex justify-between py-1">
-            <span className="text-slate-500">Status</span>
-            <span className="font-semibold text-emerald-700 capitalize">{confirmation.status}</span>
+          <div className="flex items-center justify-between py-1">
+            <span className="text-slate-500">Registration Status</span>
+            <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+              Pending — Awaiting Admin Approval
+            </span>
           </div>
         </div>
         <button
           type="button"
-          onClick={() => router.push(`/status?code=${confirmation.registration_code}`)}
+          onClick={() =>
+            router.push(
+              `/status?code=${encodeURIComponent(confirmation.registration_code)}&email=${encodeURIComponent(confirmation.leader_email)}`
+            )
+          }
           className="mt-6 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500"
         >
           View Registration Status
@@ -418,7 +428,7 @@ export function RegistrationForm({
               after receiving your registration code.
             </>
           ) : (
-            <>This event has no registration fee — your registration will confirm immediately.</>
+            <>This event has no registration fee — your registration will be submitted for administrator approval.</>
           )}
         </div>
         <button
@@ -431,7 +441,7 @@ export function RegistrationForm({
             ? "Registration Not Open Yet"
             : selectedEvent && selectedEvent.registration_fee > 0
             ? "Continue to Payment"
-            : "Complete Registration"}
+            : "Submit Registration"}
         </button>
       </div>
     </form>
