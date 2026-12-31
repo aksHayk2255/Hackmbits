@@ -16,11 +16,14 @@ const LIGHT_MOTES = [
   { left: "44%", top: "82%", size: 3, delay: "0.5s", dur: "3.6s" },
 ];
 
+const WARP_RAYS = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
+
 /**
- * Rich, unhurried 2-stage cinematic intro splash (zero text):
- *   1. Official HACKMBITS wordmark emerges with neon aura, orbiting ring & light motes (~2.2s).
- *   2. Official IEDC MBITS logo emerges with matching dual-tone glow & orbiting ring (~2.1s).
- *   3. Smooth fade/zoom directly into the homepage (~0.6s).
+ * 2-stage cinematic intro splash (zero text):
+ *   1. Stage 1 — Neon Portal opens with spinning vortex rings, shockwave,
+ *      warp streaks & flare as the official HACKMBITS logo launches through it (~2.55s).
+ *   2. Stage 2 — Official IEDC MBITS logo (unchanged smooth reveal, ~2.1s).
+ *   3. Smooth fade/zoom into the homepage (~0.65s).
  *
  * Skips /admin* routes, honors prefers-reduced-motion, and dismisses instantly on click or Escape.
  */
@@ -53,15 +56,15 @@ export function HackMbitsPreloader() {
 
     const toIedcTimer = window.setTimeout(() => {
       setStage("iedc");
-    }, 2200);
+    }, 2550);
 
     const toExitTimer = window.setTimeout(() => {
       setStage("exit");
-    }, 4300);
+    }, 4650);
 
     const toDoneTimer = window.setTimeout(() => {
       setStage("done");
-    }, 4950);
+    }, 5300);
 
     const dismiss = () => {
       setStage("exit");
@@ -118,7 +121,7 @@ export function HackMbitsPreloader() {
         className={`pointer-events-none absolute h-[340px] w-[340px] rounded-full blur-[120px] transition-all duration-1000 sm:h-[460px] sm:w-[460px] ${
           isIedc
             ? "-translate-x-12 -translate-y-8 bg-[#ec4899]/24"
-            : "-translate-x-10 -translate-y-10 bg-[#0057FF]/34"
+            : "-translate-x-10 -translate-y-10 bg-[#0057FF]/38"
         }`}
       />
       <div
@@ -126,7 +129,7 @@ export function HackMbitsPreloader() {
         className={`pointer-events-none absolute h-[300px] w-[300px] rounded-full blur-[110px] transition-all duration-1000 sm:h-[420px] sm:w-[420px] ${
           isIedc
             ? "translate-x-12 translate-y-8 bg-[#00E5FF]/24"
-            : "translate-x-10 translate-y-10 bg-[#00E5FF]/24"
+            : "translate-x-10 translate-y-10 bg-[#00E5FF]/28"
         }`}
       />
 
@@ -154,46 +157,110 @@ export function HackMbitsPreloader() {
         ))}
       </div>
 
-      {/* Central stage with orbiting gradient halo & expanding pulse ring */}
-      <div className="relative flex h-[280px] w-[280px] items-center justify-center sm:h-[360px] sm:w-[360px]">
-        {/* Expanding ambient pulse ring */}
-        <div
-          aria-hidden="true"
-          className={`nm-loader-ring-pulse pointer-events-none absolute inset-6 rounded-full border transition-colors duration-700 ${
-            isIedc ? "border-[#ec4899]/35" : "border-[#00E5FF]/35"
-          }`}
-        />
+      {/* STAGE 1 — FUTURISTIC NEON PORTAL (HACKMBITS LOGO ONLY) */}
+      {stage === "hackmbits" && (
+        <div className="relative flex h-[300px] w-[300px] items-center justify-center sm:h-[400px] sm:w-[400px]">
+          {/* Horizontal anamorphic flare streak as portal rips open */}
+          <div
+            aria-hidden="true"
+            className="nm-portal-flare pointer-events-none absolute h-[2px] w-[140vw] bg-gradient-to-r from-transparent via-[#00E5FF] to-transparent shadow-[0_0_24px_rgba(0,229,255,0.95)]"
+          />
 
-        {/* Delicate rotating conic light halo */}
-        <div
-          aria-hidden="true"
-          className="nm-loader-orbit pointer-events-none absolute inset-0 rounded-full p-[1.5px] opacity-75"
-          style={{
-            background: isIedc
-              ? "conic-gradient(from 0deg, transparent 0deg, rgba(0,229,255,0.65) 90deg, transparent 170deg, rgba(236,72,153,0.65) 265deg, transparent 360deg)"
-              : "conic-gradient(from 0deg, transparent 0deg, rgba(0,229,255,0.7) 100deg, transparent 190deg, rgba(0,87,255,0.65) 290deg, transparent 360deg)",
-            WebkitMask:
-              "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
-            WebkitMaskComposite: "xor",
-            maskComposite: "exclude",
-          }}
-        />
+          {/* Bright cyan core flash inside portal */}
+          <div
+            aria-hidden="true"
+            className="nm-portal-core-flash pointer-events-none absolute h-44 w-44 rounded-full bg-[radial-gradient(circle,rgba(224,250,255,0.85)_0%,rgba(0,229,255,0.5)_35%,rgba(0,87,255,0.2)_65%,transparent_100%)] blur-xl sm:h-60 sm:w-60"
+          />
 
-        {/* Stage 1: HACKMBITS Official Wordmark */}
-        {stage === "hackmbits" && (
-          // eslint-disable-next-line @next/next/no-img-element
+          {/* Expanding energy shockwave ring */}
+          <div
+            aria-hidden="true"
+            className="nm-portal-shockwave pointer-events-none absolute h-52 w-52 rounded-full border-2 border-[#00E5FF]/75 shadow-[0_0_30px_rgba(0,229,255,0.65)] sm:h-68 sm:w-68"
+          />
+
+          {/* Radial warp speed streaks flying outward from portal */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            {WARP_RAYS.map((deg) => (
+              <span
+                key={deg}
+                style={{ "--ray-angle": `${deg}deg` } as React.CSSProperties}
+                className="nm-portal-warp-ray absolute h-[2px] w-14 rounded-full bg-gradient-to-r from-transparent via-[#00E5FF] to-white shadow-[0_0_10px_#00E5FF]"
+              />
+            ))}
+          </div>
+
+          {/* Neon Portal Vortex Frame — opens vertically then expands */}
+          <div
+            aria-hidden="true"
+            className="nm-portal-open pointer-events-none absolute inset-2 flex items-center justify-center"
+          >
+            {/* Outer segmented energy ring */}
+            <div
+              className="nm-loader-orbit absolute inset-0 rounded-full p-[2.5px] opacity-95 shadow-[0_0_40px_rgba(0,229,255,0.35),inset_0_0_40px_rgba(0,87,255,0.35)]"
+              style={{
+                background:
+                  "conic-gradient(from 0deg, #00E5FF 0deg, rgba(0,87,255,0.2) 55deg, #0057FF 110deg, transparent 155deg, #7de8ff 200deg, #0057FF 260deg, transparent 315deg, #00E5FF 360deg)",
+                WebkitMask:
+                  "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
+                WebkitMaskComposite: "xor",
+                maskComposite: "exclude",
+              }}
+            />
+
+            {/* Counter-rotating inner plasma ring */}
+            <div
+              className="nm-portal-spin-rev absolute inset-5 rounded-full p-[2px] opacity-90"
+              style={{
+                background:
+                  "conic-gradient(from 120deg, transparent 0deg, #00E5FF 65deg, rgba(224,250,255,0.95) 90deg, transparent 140deg, #0057FF 220deg, #00E5FF 290deg, transparent 360deg)",
+                WebkitMask:
+                  "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
+                WebkitMaskComposite: "xor",
+                maskComposite: "exclude",
+              }}
+            />
+
+            {/* Inner dark portal depth disk */}
+            <div className="absolute inset-8 rounded-full bg-[radial-gradient(circle,rgba(0,87,255,0.22)_0%,rgba(2,6,23,0.68)_65%,transparent_100%)]" />
+          </div>
+
+          {/* HACKMBITS Official Wordmark warping forward out of the portal */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/branding/hackmbits-wordmark.png?v=2"
             alt="HACKMBITS 2027"
             width={480}
             height={185}
-            className="nm-loader-logo relative h-auto w-full max-w-[230px] object-contain sm:max-w-[300px]"
+            className="nm-loader-logo relative h-auto w-full max-w-[230px] object-contain sm:max-w-[310px]"
           />
-        )}
+        </div>
+      )}
 
-        {/* Stage 2: Official IEDC MBITS Logo */}
-        {isIedc && (
-          // eslint-disable-next-line @next/next/no-img-element
+      {/* STAGE 2 — OFFICIAL IEDC MBITS LOGO (UNCHANGED) */}
+      {isIedc && (
+        <div className="relative flex h-[280px] w-[280px] items-center justify-center sm:h-[360px] sm:w-[360px]">
+          {/* Expanding ambient pulse ring */}
+          <div
+            aria-hidden="true"
+            className="nm-loader-ring-pulse pointer-events-none absolute inset-6 rounded-full border border-[#ec4899]/35"
+          />
+
+          {/* Delicate rotating conic light halo */}
+          <div
+            aria-hidden="true"
+            className="nm-loader-orbit pointer-events-none absolute inset-0 rounded-full p-[1.5px] opacity-75"
+            style={{
+              background:
+                "conic-gradient(from 0deg, transparent 0deg, rgba(0,229,255,0.65) 90deg, transparent 170deg, rgba(236,72,153,0.65) 265deg, transparent 360deg)",
+              WebkitMask:
+                "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
+              WebkitMaskComposite: "xor",
+              maskComposite: "exclude",
+            }}
+          />
+
+          {/* Official IEDC MBITS Logo */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/branding/iedc-mbits-logo.png"
             alt="IEDC MBITS"
@@ -201,8 +268,8 @@ export function HackMbitsPreloader() {
             height={532}
             className="nm-loader-iedc relative h-44 w-auto object-contain sm:h-56"
           />
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
