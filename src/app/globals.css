@@ -211,36 +211,79 @@ body {
 @keyframes nm-loader-logo {
   0% {
     opacity: 0;
-    transform: scale(0.88) translateY(6px);
-    filter: drop-shadow(0 0 0 rgba(0, 229, 255, 0));
+    transform: scale(0.86) translateY(10px);
+    filter: blur(6px) drop-shadow(0 0 0 rgba(0, 229, 255, 0));
   }
-  45% {
+  42% {
     opacity: 1;
-    transform: scale(1.02) translateY(0);
-    filter: drop-shadow(0 0 24px rgba(0, 229, 255, 0.55)) drop-shadow(0 0 48px rgba(0, 87, 255, 0.3));
+    transform: scale(1.03) translateY(0);
+    filter: blur(0px) drop-shadow(0 0 30px rgba(0, 229, 255, 0.65)) drop-shadow(0 0 64px rgba(0, 87, 255, 0.38));
   }
-  100% {
+  82% {
     opacity: 1;
     transform: scale(1) translateY(0);
-    filter: drop-shadow(0 0 18px rgba(0, 229, 255, 0.4)) drop-shadow(0 0 36px rgba(0, 87, 255, 0.22));
+    filter: blur(0px) drop-shadow(0 0 22px rgba(0, 229, 255, 0.45)) drop-shadow(0 0 46px rgba(0, 87, 255, 0.26));
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.06) translateY(-6px);
+    filter: blur(4px) drop-shadow(0 0 36px rgba(0, 229, 255, 0.55));
   }
 }
 
 @keyframes nm-loader-iedc {
   0% {
     opacity: 0;
-    transform: scale(0.88) translateY(6px);
-    filter: drop-shadow(0 0 0 rgba(0, 229, 255, 0));
+    transform: scale(0.86) translateY(10px);
+    filter: blur(6px) drop-shadow(0 0 0 rgba(0, 229, 255, 0));
   }
   45% {
     opacity: 1;
-    transform: scale(1.02) translateY(0);
-    filter: drop-shadow(0 0 20px rgba(0, 229, 255, 0.32)) drop-shadow(0 0 36px rgba(236, 72, 153, 0.24));
+    transform: scale(1.03) translateY(0);
+    filter: blur(0px) drop-shadow(0 0 26px rgba(0, 229, 255, 0.4)) drop-shadow(0 0 48px rgba(236, 72, 153, 0.32));
   }
   100% {
     opacity: 1;
     transform: scale(1) translateY(0);
-    filter: drop-shadow(0 0 16px rgba(0, 229, 255, 0.24)) drop-shadow(0 0 28px rgba(236, 72, 153, 0.18));
+    filter: blur(0px) drop-shadow(0 0 20px rgba(0, 229, 255, 0.3)) drop-shadow(0 0 38px rgba(236, 72, 153, 0.24));
+  }
+}
+
+@keyframes nm-loader-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes nm-loader-ring-pulse {
+  0% {
+    opacity: 0.45;
+    transform: scale(0.9);
+  }
+  60% {
+    opacity: 0.14;
+    transform: scale(1.22);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.32);
+  }
+}
+
+@keyframes nm-loader-mote {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.6);
+  }
+  30% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-76px) scale(1.1);
   }
 }
 
@@ -249,11 +292,23 @@ body {
 }
 
 .nm-loader-logo {
-  animation: nm-loader-logo 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: nm-loader-logo 2.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .nm-loader-iedc {
-  animation: nm-loader-iedc 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: nm-loader-iedc 1.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.nm-loader-orbit {
+  animation: nm-loader-orbit 7s linear infinite;
+}
+
+.nm-loader-ring-pulse {
+  animation: nm-loader-ring-pulse 2.2s ease-out infinite;
+}
+
+.nm-loader-mote {
+  animation: nm-loader-mote 3.2s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -263,7 +318,10 @@ body {
   .nm-m-animate,
   .nm-loader-bar,
   .nm-loader-logo,
-  .nm-loader-iedc {
+  .nm-loader-iedc,
+  .nm-loader-orbit,
+  .nm-loader-ring-pulse,
+  .nm-loader-mote {
     animation: none;
   }
   html {
