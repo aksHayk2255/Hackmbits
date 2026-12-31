@@ -2,11 +2,14 @@
   "name": "iedc-eventhub",
   "version": "1.0.0",
   "private": true,
-  "description": "HACKMBITS EventHub — hackathon and event management platform with manual payment verification.",
+  "description": "HACKMBITS 2027 — hackathon registration and manual Google Pay / UPI verification platform.",
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -H 0.0.0.0",
     "typecheck": "tsc --noEmit",
     "db:init": "node scripts/init-db.mjs",
     "seed:dev": "node scripts/seed-dev.mjs",

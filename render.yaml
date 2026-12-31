@@ -1,0 +1,60 @@
+# ==============================================================================
+# HACKMBITS 2027 — Render Web Service Blueprint
+# Architecture: Render (Next.js 15 App Router) + Supabase (PostgreSQL, Auth,
+#               private `payment-screenshots` Storage bucket)
+#
+# SECURITY:
+#   - All secret values use `sync: false` and MUST be entered in the Render
+#     Dashboard -> Environment tab (never commit real keys or URLs).
+#   - `DATABASE_PROVIDER=supabase` is explicit so production never falls back
+#     to ephemeral local SQLite storage.
+# ==============================================================================
+
+services:
+  - type: web
+    name: hackmbits-2027
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    autoDeploy: true
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_PROVIDER
+        value: supabase
+      - key: SUPABASE_STORAGE_BUCKET
+        value: payment-screenshots
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: TRUST_PROXY
+        value: "true"
+      - key: ALLOW_DEV_SEED
+        value: "false"
+      - key: MAX_UPLOAD_BYTES
+        value: "5242880"
+      - key: MAX_IMAGE_DIMENSION
+        value: "6000"
+      - key: MAX_IMAGE_PIXELS
+        value: "25000000"
+      - key: APP_BASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: EMAIL_PROVIDER
+        value: disabled
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: EMAIL_REPLY_TO
+        sync: false
