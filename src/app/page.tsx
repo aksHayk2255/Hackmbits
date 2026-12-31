@@ -101,81 +101,75 @@ export default async function HomePage() {
           {"=> 13h"}
         </span>
 
-        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:py-24 lg:px-8">
-          {/* Left Hero Copy */}
-          <div className="lg:col-span-7">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#00E5FF]/35 bg-[#04122E]/85 px-4 py-1.5 font-code text-[11px] font-semibold uppercase tracking-[0.2em] text-[#00E5FF]">
-              <Terminal className="h-3.5 w-3.5" />
-              13-Hour Overnight Hackathon · {HACKMBITS_DEFAULTS.organizerShort}
-            </div>
-
-            <h1 className="mt-6 font-display text-4xl font-extrabold leading-[1.02] tracking-tight text-white sm:text-6xl lg:text-7xl">
-              WHERE THE NIGHT
-              <br />
-              <span className="nm-text-gradient">COMPILES.</span>
-            </h1>
-
-            <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 font-code text-xs uppercase tracking-[0.16em] text-slate-300 sm:text-sm">
-              <span className="font-bold text-white">HACKMBITS 2027</span>
-              <span className="text-[#00E5FF]">/</span>
-              <span>{dateDisplay}</span>
-              <span className="text-[#00E5FF]">/</span>
-              <span>{venueDisplay}</span>
-            </div>
-
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
-              Organised by <strong className="text-white">{HACKMBITS_DEFAULTS.organizer}</strong>.{" "}
-              {HACKMBITS_DEFAULTS.secondaryTagline}
-            </p>
-
-            {/* CTAs */}
-            <div className="mt-8 flex flex-wrap items-center gap-3.5">
-              <Link
-                href="/signup"
-                className="nm-glow-btn inline-flex items-center gap-2 rounded-xl px-7 py-3.5 font-display text-sm font-bold uppercase tracking-wider text-white"
-              >
-                Register Now
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <a
-                href="#about"
-                className="inline-flex items-center gap-2 rounded-xl border border-[#00E5FF]/30 bg-[#04122E]/70 px-6 py-3.5 text-sm font-semibold text-white transition hover:border-[#00E5FF] hover:bg-[#04122E]"
-              >
-                Explore Event
-              </a>
-            </div>
-
-            {/* Live Countdown */}
-            <div className="mt-10">
-              <div className="mb-2.5 font-code text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-400">
-                Countdown to Compile · 15 Jan 2027 · 6:30 PM IST
-              </div>
-              <CountdownTimer
-                targetIso={HACKMBITS_DEFAULTS.eventStartIso}
-                endIso={HACKMBITS_DEFAULTS.eventEndIso}
-              />
-            </div>
+        <div className="relative mx-auto flex max-w-5xl flex-col items-center px-4 pt-10 pb-16 text-center sm:px-6 sm:pt-14 sm:pb-20 lg:px-8 lg:pt-16 lg:pb-22">
+          {/* Center-Aligned Official HACKMBITS Logo — First Thing Visitors See */}
+          <div className="relative flex w-full items-center justify-center">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute h-44 w-72 sm:h-56 sm:w-[460px] rounded-full bg-gradient-to-r from-[#0057FF]/30 via-[#00E5FF]/22 to-[#0057FF]/30 blur-[85px] nm-pulse-glow"
+            />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/branding/hackmbits-wordmark.png?v=2"
+              alt="HACKMBITS 2027 — Build. Innovate. Disrupt."
+              width={560}
+              height={215}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              className="relative mx-auto h-auto w-full max-w-[300px] sm:max-w-[440px] lg:max-w-[540px] object-contain select-none nm-float-slow [filter:contrast(1.06)_saturate(1.14)_drop-shadow(0_0_24px_rgba(0,229,255,0.42))_drop-shadow(0_0_56px_rgba(0,87,255,0.3))]"
+            />
           </div>
 
-          {/* Right Hero — Clean Optimised Official HACKMBITS Wordmark */}
-          <div className="relative flex items-center justify-center lg:col-span-5">
-            <div className="relative flex w-full max-w-md flex-col items-center justify-center py-6 sm:py-10">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-br from-[#0057FF]/28 via-[#00E5FF]/18 to-transparent blur-[80px] nm-pulse-glow"
-              />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/branding/hackmbits-wordmark.png?v=2"
-                alt="HACKMBITS 2027 — Build. Innovate. Disrupt."
-                width={520}
-                height={200}
-                loading="eager"
-                fetchPriority="high"
-                decoding="async"
-                className="relative w-full max-w-[380px] sm:max-w-[440px] h-auto object-contain select-none nm-float-slow [filter:contrast(1.06)_saturate(1.14)_drop-shadow(0_0_24px_rgba(0,229,255,0.42))_drop-shadow(0_0_52px_rgba(0,87,255,0.28))]"
-              />
+          <div className="mt-7 inline-flex items-center justify-center gap-2 rounded-full border border-[#00E5FF]/35 bg-[#04122E]/85 px-4 py-1.5 font-code text-[11px] font-semibold uppercase tracking-[0.2em] text-[#00E5FF]">
+            <Terminal className="h-3.5 w-3.5 shrink-0" />
+            13-Hour Overnight Hackathon · {HACKMBITS_DEFAULTS.organizerShort}
+          </div>
+
+          <h1 className="mt-5 font-display text-3xl font-extrabold leading-[1.06] tracking-tight text-white sm:text-5xl lg:text-6xl">
+            WHERE THE NIGHT{" "}
+            <span className="nm-text-gradient">COMPILES.</span>
+          </h1>
+
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 font-code text-xs uppercase tracking-[0.16em] text-slate-300 sm:text-sm">
+            <span className="font-bold text-white">HACKMBITS 2027</span>
+            <span className="text-[#00E5FF]">/</span>
+            <span>{dateDisplay}</span>
+            <span className="text-[#00E5FF]">/</span>
+            <span>{venueDisplay}</span>
+          </div>
+
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
+            Organised by <strong className="text-white">{HACKMBITS_DEFAULTS.organizer}</strong>.{" "}
+            {HACKMBITS_DEFAULTS.secondaryTagline}
+          </p>
+
+          {/* Centered CTAs */}
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3.5">
+            <Link
+              href="/signup"
+              className="nm-glow-btn inline-flex items-center gap-2 rounded-xl px-7 py-3.5 font-display text-sm font-bold uppercase tracking-wider text-white"
+            >
+              Register Now
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <a
+              href="#about"
+              className="inline-flex items-center gap-2 rounded-xl border border-[#00E5FF]/30 bg-[#04122E]/70 px-6 py-3.5 text-sm font-semibold text-white transition hover:border-[#00E5FF] hover:bg-[#04122E]"
+            >
+              Explore Event
+            </a>
+          </div>
+
+          {/* Centered Live Countdown */}
+          <div className="mt-9 flex flex-col items-center">
+            <div className="mb-2.5 font-code text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-400">
+              Countdown to Compile · 15 Jan 2027 · 6:30 PM IST
             </div>
+            <CountdownTimer
+              targetIso={HACKMBITS_DEFAULTS.eventStartIso}
+              endIso={HACKMBITS_DEFAULTS.eventEndIso}
+            />
           </div>
         </div>
       </section>
