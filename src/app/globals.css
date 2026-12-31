@@ -211,18 +211,36 @@ body {
 @keyframes nm-loader-logo {
   0% {
     opacity: 0;
-    transform: scale(0.92) translateY(8px);
-    filter: blur(4px) drop-shadow(0 0 8px rgba(0, 229, 255, 0.25));
+    transform: scale(0.88) translateY(6px);
+    filter: drop-shadow(0 0 0 rgba(0, 229, 255, 0));
   }
-  55% {
+  45% {
     opacity: 1;
-    transform: scale(1.01) translateY(0);
-    filter: blur(0px) drop-shadow(0 0 28px rgba(0, 229, 255, 0.65));
+    transform: scale(1.02) translateY(0);
+    filter: drop-shadow(0 0 24px rgba(0, 229, 255, 0.55)) drop-shadow(0 0 48px rgba(0, 87, 255, 0.3));
   }
   100% {
     opacity: 1;
     transform: scale(1) translateY(0);
-    filter: blur(0px) drop-shadow(0 0 22px rgba(0, 229, 255, 0.5));
+    filter: drop-shadow(0 0 18px rgba(0, 229, 255, 0.4)) drop-shadow(0 0 36px rgba(0, 87, 255, 0.22));
+  }
+}
+
+@keyframes nm-loader-iedc {
+  0% {
+    opacity: 0;
+    transform: scale(0.88) translateY(6px);
+    filter: drop-shadow(0 0 0 rgba(0, 229, 255, 0));
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.02) translateY(0);
+    filter: drop-shadow(0 0 20px rgba(0, 229, 255, 0.32)) drop-shadow(0 0 36px rgba(236, 72, 153, 0.24));
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: drop-shadow(0 0 16px rgba(0, 229, 255, 0.24)) drop-shadow(0 0 28px rgba(236, 72, 153, 0.18));
   }
 }
 
@@ -234,13 +252,18 @@ body {
   animation: nm-loader-logo 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+.nm-loader-iedc {
+  animation: nm-loader-iedc 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nm-float,
   .nm-float-slow,
   .nm-pulse-glow,
   .nm-m-animate,
   .nm-loader-bar,
-  .nm-loader-logo {
+  .nm-loader-logo,
+  .nm-loader-iedc {
     animation: none;
   }
   html {
