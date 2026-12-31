@@ -79,23 +79,25 @@ export function CountdownTimer({
   return (
     <div
       aria-label="Countdown to HACKMBITS 2027 start"
-      className={`inline-grid grid-cols-4 ${compact ? "gap-2" : "gap-2.5 sm:gap-3.5"}`}
+      className={`inline-grid w-full max-w-sm grid-cols-4 sm:w-auto sm:max-w-none ${
+        compact ? "gap-2" : "gap-2.5 sm:gap-3.5"
+      }`}
     >
       {units.map((u) => (
         <div
           key={u.label}
-          className={`nm-glass rounded-xl border border-[#00E5FF]/25 text-center ${
-            compact ? "min-w-[58px] px-2.5 py-2" : "min-w-[68px] sm:min-w-[82px] px-3 py-3"
+          className={`nm-glass rounded-xl border border-[#00E5FF]/20 text-center ${
+            compact ? "px-2 py-2 sm:min-w-[60px]" : "px-2 py-3 sm:min-w-[84px] sm:px-4 sm:py-3.5"
           }`}
         >
           <div
-            className={`font-code font-bold tabular-nums text-white ${
-              compact ? "text-lg" : "text-2xl sm:text-3xl"
+            className={`font-display font-bold tabular-nums text-white ${
+              compact ? "text-lg" : "text-xl sm:text-3xl"
             }`}
           >
             {u.val}
           </div>
-          <div className="mt-0.5 font-code text-[9px] font-semibold uppercase tracking-[0.18em] text-[#00E5FF]/80">
+          <div className="mt-1 text-[10px] font-medium uppercase tracking-wider text-[#00E5FF]/80">
             {u.label}
           </div>
         </div>

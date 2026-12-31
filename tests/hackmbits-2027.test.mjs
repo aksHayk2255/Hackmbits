@@ -113,10 +113,10 @@ test("[HACKMBITS 2027] Neon Midnight design system, public sections, and routes 
   }
 
   const home = fs.readFileSync(path.join(REPO_ROOT, "src/app/page.tsx"), "utf8");
-  assert.match(home, /WHERE THE NIGHT/);
-  assert.match(home, /COMPILES\./);
-  assert.match(home, /THE CHALLENGES[\s\S]*?ARE COMING\./);
-  assert.match(home, /₹15,000/);
+  assert.match(home, /WHERE THE NIGHT/i);
+  assert.match(home, /COMPILES\./i);
+  assert.match(home, /THE CHALLENGES[\s\S]*?ARE COMING\./i);
+  assert.match(home, /prizePoolDisplay/);
   assert.match(home, /aboutParagraphs/);
   const content = fs.readFileSync(path.join(REPO_ROOT, "src/lib/hackmbits-content.ts"), "utf8");
   assert.match(content, /No sleep mode\. Only build mode\./);
