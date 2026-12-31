@@ -18,32 +18,82 @@ function sanitizeDiagnostic(raw: string): string {
     .slice(0, 140);
 }
 
-function validateBaseUrl(rawUrl: string): { ok: true; origin: string } | { ok: false; detail: string } {
-  if (!rawUrl) {
-    return { ok: false, detail: "empty_supabase_url" };
+/**
+ * Reads runtime environment dynamically via bracket access so Next.js/Webpack
+ * does NOT statically inline a stale build-time value for NEXT_PUBLIC_*.
+ */
+function readRuntimeEnv(key: string): string {
+  return (process.env[key] ?? "").trim();
+}
+
+interface UrlDiagnostics {
+  urlExists: boolean;
+  startsWithHttps: boolean;
+  urlParseOk: boolean;
+  hasPathname: boolean;
+  hasWhitespace: boolean;
+  hasNonAscii: boolean;
+  urlLen: number;
+  buildVsRuntimeDiffer: boolean;
+}
+
+function inspectAndValidateBaseUrl(
+  rawUrl: string,
+  inlinedUrl: string
+): { ok: true; origin: string; diag: UrlDiagnostics } | { ok: false; detail: string; diag: UrlDiagnostics } {
+  const trimmedNoSlash = rawUrl.replace(/\/+$/, "");
+  const diag: UrlDiagnostics = {
+    urlExists: trimmedNoSlash.length > 0,
+    startsWithHttps: /^https:\/\//i.test(trimmedNoSlash),
+    urlParseOk: false,
+    hasPathname: false,
+    hasWhitespace: /\s/.test(trimmedNoSlash),
+    hasNonAscii: /[^\x20-\x7e]/.test(trimmedNoSlash),
+    urlLen: trimmedNoSlash.length,
+    buildVsRuntimeDiffer: Boolean(inlinedUrl && rawUrl && inlinedUrl !== trimmedNoSlash),
+  };
+
+  if (!trimmedNoSlash) {
+    return { ok: false, detail: "empty_supabase_url", diag };
   }
-  if (/^["']|["']$/.test(rawUrl)) {
-    return { ok: false, detail: "url_wrapped_in_quotes" };
+  if (/^["']|["']$/.test(trimmedNoSlash)) {
+    return { ok: false, detail: "url_wrapped_in_quotes", diag };
   }
-  if (!/^https?:\/\//i.test(rawUrl)) {
-    return { ok: false, detail: "url_missing_http_scheme" };
+  if (!/^https?:\/\//i.test(trimmedNoSlash)) {
+    return { ok: false, detail: "url_missing_http_scheme", diag };
   }
+
   let parsed: URL;
   try {
-    parsed = new URL(rawUrl);
+    parsed = new URL(trimmedNoSlash);
+    diag.urlParseOk = true;
   } catch (err) {
+    const reason = diag.hasNonAscii
+      ? "contains_non_ascii_chars"
+      : diag.hasWhitespace
+      ? "contains_internal_whitespace"
+      : /[<>]/.test(trimmedNoSlash)
+      ? "contains_angle_brackets"
+      : trimmedNoSlash === "https://" || trimmedNoSlash === "http://"
+      ? "empty_hostname"
+      : err instanceof Error
+      ? sanitizeDiagnostic(`${err.name}: ${err.message}`)
+      : "invalid_url";
+    return { ok: false, detail: reason, diag };
+  }
+
+  diag.hasPathname = parsed.pathname !== "/" && parsed.pathname !== "";
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    return { ok: false, detail: `unsupported_protocol_${parsed.protocol}`, diag };
+  }
+  if (diag.hasPathname) {
     return {
       ok: false,
-      detail: err instanceof Error ? sanitizeDiagnostic(`${err.name}: ${err.message}`) : "invalid_url",
+      detail: `unexpected_url_path_segments=${parsed.pathname.split("/").filter(Boolean).length}`,
+      diag,
     };
   }
-  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-    return { ok: false, detail: `unsupported_protocol_${parsed.protocol}` };
-  }
-  if (parsed.pathname !== "/" && parsed.pathname !== "") {
-    return { ok: false, detail: `unexpected_url_path_segments=${parsed.pathname.split("/").filter(Boolean).length}` };
-  }
-  return { ok: true, origin: parsed.origin };
+  return { ok: true, origin: parsed.origin, diag };
 }
 
 function validateHeaderKey(rawKey: string): { ok: true } | { ok: false; detail: string } {
@@ -56,7 +106,6 @@ function validateHeaderKey(rawKey: string): { ok: true } | { ok: false; detail: 
   if (/[\r\n]/.test(rawKey)) {
     return { ok: false, detail: "key_contains_newline" };
   }
-  // Check ByteString safety (ASCII printable 0x21..0x7E)
   if (!/^[\x21-\x7e]+$/.test(rawKey)) {
     return { ok: false, detail: "key_contains_invalid_header_chars" };
   }
@@ -66,32 +115,54 @@ function validateHeaderKey(rawKey: string): { ok: true } | { ok: false; detail: 
 async function probeSupabaseRest(): Promise<{
   status: DatabaseHealth;
   stage: HealthStage;
+  urlDiag?: UrlDiagnostics;
   httpStatus?: number;
   errorName?: string;
   errorMessage?: string;
   pgCode?: string;
 }> {
-  const url = env.supabaseUrl;
-  const secretKey = env.supabaseSecretKey;
+  const runtimeUrl = readRuntimeEnv("NEXT_PUBLIC_SUPABASE_URL");
+  const inlinedUrl = env.supabaseUrl;
+  const url = runtimeUrl || inlinedUrl;
+  const secretKey =
+    readRuntimeEnv("SUPABASE_SECRET_KEY") ||
+    readRuntimeEnv("SUPABASE_SERVICE_ROLE_KEY") ||
+    env.supabaseSecretKey;
 
-  if (!url || !secretKey) {
+  const urlCheck = inspectAndValidateBaseUrl(url, inlinedUrl);
+  if (!url && !secretKey) {
     return {
       status: "unconfigured",
       stage: "env",
+      urlDiag: urlCheck.diag,
       errorName: "ConfigError",
-      errorMessage: !url && !secretKey
-        ? "missing_url_and_key"
-        : !url
-        ? "missing_supabase_url"
-        : "missing_supabase_secret_key",
+      errorMessage: "missing_url_and_key",
+    };
+  }
+  if (!url) {
+    return {
+      status: "unconfigured",
+      stage: "env",
+      urlDiag: urlCheck.diag,
+      errorName: "ConfigError",
+      errorMessage: "missing_supabase_url",
+    };
+  }
+  if (!secretKey) {
+    return {
+      status: "unconfigured",
+      stage: "env",
+      urlDiag: urlCheck.diag,
+      errorName: "ConfigError",
+      errorMessage: "missing_supabase_secret_key",
     };
   }
 
-  const urlCheck = validateBaseUrl(url);
   if (!urlCheck.ok) {
     return {
       status: "error",
       stage: "url_validation",
+      urlDiag: urlCheck.diag,
       errorName: "TypeError",
       errorMessage: urlCheck.detail,
     };
@@ -102,6 +173,7 @@ async function probeSupabaseRest(): Promise<{
     return {
       status: "error",
       stage: "header_validation",
+      urlDiag: urlCheck.diag,
       errorName: "TypeError",
       errorMessage: keyCheck.detail,
     };
@@ -111,7 +183,6 @@ async function probeSupabaseRest(): Promise<{
     apikey: secretKey,
     Accept: "application/json",
   };
-  // Legacy JWT service_role keys also expect Authorization: Bearer
   if (!secretKey.startsWith("sb_")) {
     headers.Authorization = `Bearer ${secretKey}`;
   }
@@ -140,6 +211,7 @@ async function probeSupabaseRest(): Promise<{
       return {
         status: "timeout",
         stage: "fetch",
+        urlDiag: urlCheck.diag,
         errorName: err.name,
         errorMessage: `exceeded_${HEALTH_TIMEOUT_MS}ms`,
       };
@@ -147,19 +219,16 @@ async function probeSupabaseRest(): Promise<{
     return {
       status: "error",
       stage: "fetch",
+      urlDiag: urlCheck.diag,
       errorName: err instanceof Error ? err.name : "UnknownError",
-      errorMessage:
-        err instanceof Error
-          ? sanitizeDiagnostic(err.message)
-          : "fetch_failed",
+      errorMessage: err instanceof Error ? sanitizeDiagnostic(err.message) : "fetch_failed",
     };
   }
 
   if (res.ok) {
-    return { status: "ok", stage: "response", httpStatus: res.status };
+    return { status: "ok", stage: "response", urlDiag: urlCheck.diag, httpStatus: res.status };
   }
 
-  // Extract only safe PostgREST error code on non-2xx responses (never raw body/URL/keys)
   let pgCode: string | undefined;
   try {
     const json = (await res.json()) as { code?: unknown };
@@ -173,6 +242,7 @@ async function probeSupabaseRest(): Promise<{
   return {
     status: "error",
     stage: "response",
+    urlDiag: urlCheck.diag,
     httpStatus: res.status,
     errorName: "HttpError",
     errorMessage: `http_${res.status}`,
@@ -182,12 +252,12 @@ async function probeSupabaseRest(): Promise<{
 
 /**
  * Lightweight, zero-SQLite health endpoint for Render & uptime monitors.
+ * Reads runtime environment dynamically (avoids stale NEXT_PUBLIC_* build-time inlining).
  *
- * - `GET /api/health`: returns HTTP 200 within <=3s for Render liveness probes,
- *   including actual Supabase database health (`database: "ok" | ...`).
- * - `GET /api/health?strict=1`: returns HTTP 503 if the database check is not "ok".
+ * - `GET /api/health`: returns HTTP 200 within <=3s for Render liveness probes.
+ * - `GET /api/health?strict=1`: returns HTTP 503 if database is not "ok".
  *
- * Never logs or returns API keys, passwords, tokens, or full project URLs.
+ * Never logs or returns actual URLs, API keys, passwords, or tokens.
  */
 export async function GET(req: NextRequest) {
   const startedAt = Date.now();
@@ -196,17 +266,25 @@ export async function GET(req: NextRequest) {
   let provider: "sqlite" | "supabase" | "invalid" = "invalid";
   let database: DatabaseHealth = "error";
   let stage: HealthStage = "env";
+  let urlDiag: UrlDiagnostics | undefined;
   let httpStatus: number | undefined;
   let errorName: string | undefined;
   let errorMessage: string | undefined;
   let pgCode: string | undefined;
 
   try {
-    provider = env.databaseProvider;
+    const rawProvider = (readRuntimeEnv("DATABASE_PROVIDER") || "sqlite").toLowerCase();
+    if (rawProvider === "supabase" || rawProvider === "sqlite") {
+      provider = rawProvider;
+    } else {
+      throw new Error("invalid_provider");
+    }
+
     if (provider === "supabase") {
       const check = await probeSupabaseRest();
       database = check.status;
       stage = check.stage;
+      urlDiag = check.urlDiag;
       httpStatus = check.httpStatus;
       errorName = check.errorName;
       errorMessage = check.errorMessage;
@@ -232,6 +310,18 @@ export async function GET(req: NextRequest) {
       `stage=${stage}`,
       `latency_ms=${latencyMs}`,
     ];
+    if (urlDiag) {
+      parts.push(
+        `url_exists=${urlDiag.urlExists}`,
+        `starts_with_https=${urlDiag.startsWithHttps}`,
+        `url_parse_ok=${urlDiag.urlParseOk}`,
+        `has_pathname=${urlDiag.hasPathname}`,
+        `has_whitespace=${urlDiag.hasWhitespace}`,
+        `has_non_ascii=${urlDiag.hasNonAscii}`,
+        `url_len=${urlDiag.urlLen}`,
+        `build_vs_runtime_differ=${urlDiag.buildVsRuntimeDiffer}`
+      );
+    }
     if (httpStatus !== undefined) parts.push(`http_status=${httpStatus}`);
     if (pgCode) parts.push(`pg_code=${pgCode}`);
     if (errorName) parts.push(`error_name=${errorName}`);
