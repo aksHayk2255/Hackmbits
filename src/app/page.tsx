@@ -267,7 +267,7 @@ export default async function HomePage() {
   "eligibility": ["B.Tech", "MCA", "BCA"],
   "teamSize": { "min": 1, "max": 4 },
   "feePerParticipant": 200,
-  "prizePool": "₹20,000",
+  "prizePool": "₹15,000",
   "sleepMode": false
 }`}
               </pre>

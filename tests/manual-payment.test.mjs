@@ -89,5 +89,5 @@ test("[Manual Payment] Participant UI displays all manual statuses and allows re
   }
   assert.match(dash, /PAYMENT SUBMITTED SUCCESSFULLY/);
   assert.match(dash, /Your payment is awaiting administrator verification\./);
-  assert.match(dash, /latestStatus === "rejected" \|\|[\s\S]*?latestStatus === "flagged"/);
+  assert.match(dash, /latestPaymentStatus === "rejected" \|\|[\s\S]*?latestPaymentStatus === "flagged"/);
 });

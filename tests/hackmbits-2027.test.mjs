@@ -16,7 +16,7 @@ test("[HACKMBITS 2027] Official verified content contains zero invented splits, 
   assert.match(content, /secondaryTagline:\s*"Build\. Innovate\. Disrupt\."/);
   assert.match(content, /dateLabel:\s*"15–16 January 2027"/);
   assert.match(content, /durationLabel:\s*"13-hour overnight hackathon"/);
-  assert.match(content, /prizePoolLabel:\s*"₹20,000"/);
+  assert.match(content, /prizePoolLabel:\s*"₹15,000"/);
   assert.match(content, /feePerParticipant:\s*200/);
   assert.match(content, /teamSizeMin:\s*1/);
   assert.match(content, /teamSizeMax:\s*4/);
@@ -115,7 +115,7 @@ test("[HACKMBITS 2027] Neon Midnight design system, public sections, and routes 
   assert.match(home, /WHERE THE NIGHT/);
   assert.match(home, /COMPILES\./);
   assert.match(home, /THE CHALLENGES[\s\S]*?ARE COMING\./);
-  assert.match(home, /₹20,000/);
+  assert.match(home, /₹15,000/);
   assert.match(home, /aboutParagraphs/);
   const content = fs.readFileSync(path.join(REPO_ROOT, "src/lib/hackmbits-content.ts"), "utf8");
   assert.match(content, /No sleep mode\. Only build mode\./);

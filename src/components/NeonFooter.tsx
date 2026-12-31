@@ -1,11 +1,10 @@
-import Link from "next/link";
-import { Mail, Phone, MapPin, Globe, Instagram, Linkedin, ShieldCheck } from "lucide-react";
+import { Mail, Phone, MapPin, Globe, Instagram, Linkedin } from "lucide-react";
 import { HackMbitsLogo } from "./HackMbitsLogo";
 import { HACKMBITS_DEFAULTS } from "@/lib/hackmbits-content";
 
 export function NeonFooter({ settings }: { settings: Record<string, string> }) {
   const email = settings.contact_email || "[CONTACT_EMAIL]";
-  const phone = settings.contact_number || "[CONTACT_NUMBER]";
+  const showEmail = email && !/^\[.*\]$/.test(email.trim());
   const address = settings.contact_address || HACKMBITS_DEFAULTS.address;
   const ig = settings.social_instagram || "";
   const li = settings.social_linkedin || "";
@@ -13,9 +12,14 @@ export function NeonFooter({ settings }: { settings: Record<string, string> }) {
 
   const isUrl = (v: string) => /^https?:\/\//i.test(v);
 
+  const coordinators = [
+    { name: "Nehbin Shabeer", phone: "+91 9744113811", tel: "+919744113811" },
+    { name: "Delna Mariya Saji", phone: "+91 7510825890", tel: "+917510825890" },
+  ];
+
   return (
     <footer className="relative border-t border-[#00E5FF]/15 bg-[#020617] text-slate-300">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-4 lg:px-8">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-3 lg:px-8">
         <div className="md:col-span-2">
           <HackMbitsLogo size="md" subtitle="Where the night compiles." />
           <p className="mt-4 max-w-md text-xs leading-relaxed text-slate-400">
@@ -30,24 +34,6 @@ export function NeonFooter({ settings }: { settings: Record<string, string> }) {
 
         <div>
           <div className="font-code text-[11px] font-semibold uppercase tracking-[0.2em] text-[#00E5FF]">
-            Portal
-          </div>
-          <ul className="mt-4 space-y-2.5 text-xs">
-            <li><Link href="/signup" className="hover:text-[#00E5FF]">Create Leader Account</Link></li>
-            <li><Link href="/login" className="hover:text-[#00E5FF]">Participant Login</Link></li>
-            <li><Link href="/dashboard" className="hover:text-[#00E5FF]">Participant Dashboard</Link></li>
-            <li><Link href="/status" className="hover:text-[#00E5FF]">Track Status</Link></li>
-            <li>
-              <Link href="/admin" className="inline-flex items-center gap-1.5 text-slate-400 hover:text-white">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                Admin Console
-              </Link>
-            </li>
-          </ul>
-        </div>
-
-        <div>
-          <div className="font-code text-[11px] font-semibold uppercase tracking-[0.2em] text-[#00E5FF]">
             Venue &amp; Contact
           </div>
           <ul className="mt-4 space-y-2.5 text-xs text-slate-300">
@@ -55,13 +41,33 @@ export function NeonFooter({ settings }: { settings: Record<string, string> }) {
               <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#00E5FF]" />
               <span>{address}</span>
             </li>
-            <li className="flex items-start gap-2">
-              <Mail className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#00E5FF]" />
-              <span>{email}</span>
-            </li>
-            <li className="flex items-start gap-2">
+            {showEmail && (
+              <li className="flex items-start gap-2">
+                <Mail className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#00E5FF]" />
+                <a href={`mailto:${email}`} className="hover:text-[#00E5FF]">
+                  {email}
+                </a>
+              </li>
+            )}
+            <li className="flex items-start gap-2 pt-1">
               <Phone className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#00E5FF]" />
-              <span>{phone}</span>
+              <div className="space-y-1.5">
+                <div className="font-code text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  Coordinators
+                </div>
+                {coordinators.map((c) => (
+                  <div key={c.tel}>
+                    <span className="font-medium text-white">{c.name}</span>
+                    {" : "}
+                    <a
+                      href={`tel:${c.tel}`}
+                      className="font-code text-slate-200 transition hover:text-[#00E5FF]"
+                    >
+                      {c.phone}
+                    </a>
+                  </div>
+                ))}
+              </div>
             </li>
           </ul>
           <div className="mt-4 flex flex-wrap gap-2">

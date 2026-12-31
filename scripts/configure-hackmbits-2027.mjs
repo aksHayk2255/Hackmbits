@@ -79,12 +79,18 @@ const OFFICIAL_SETTINGS = [
     label: "Registration Fee Label",
   },
   { key: "team_size", value: "1–4 participants", category: "event", label: "Team Size Label" },
-  { key: "prize_pool_label", value: "₹20,000", category: "event", label: "Prize Pool Summary" },
+  { key: "prize_pool_label", value: "₹15,000", category: "event", label: "Prize Pool Summary" },
   {
     key: "registration_deadline_label",
     value: "13 January 2027",
     category: "event",
     label: "Registration Deadline",
+  },
+  {
+    key: "contact_number",
+    value: "Nehbin Shabeer: +91 9744113811 | Delna Mariya Saji: +91 7510825890",
+    category: "contact",
+    label: "Coordinator Phone Numbers",
   },
   {
     key: "contact_address",

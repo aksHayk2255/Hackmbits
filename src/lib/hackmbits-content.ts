@@ -17,7 +17,7 @@ export const HACKMBITS_DEFAULTS = {
   category: "Inter-college Hackathon",
   dateLabel: "15–16 January 2027",
   durationLabel: "13-hour overnight hackathon",
-  prizePoolLabel: "₹20,000",
+  prizePoolLabel: "₹15,000",
   teamSizeMin: 1,
   teamSizeMax: 4,
   feePerParticipant: 200,
@@ -64,7 +64,7 @@ export const WHY_PARTICIPATE_ITEMS = [
     desc: "Go from blank screen to functioning prototype inside one focused overnight sprint.",
   },
   {
-    title: "Compete for a ₹20,000 prize pool",
+    title: "Compete for a ₹15,000 prize pool",
     desc: "Bring your sharpest idea and execution to compete for the official HackMBITS prize pool.",
   },
   {
