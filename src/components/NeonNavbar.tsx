@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
-import { HackMbitsLogo } from "./HackMbitsLogo";
 
 const LINKS = [
   { href: "/#home", label: "Home" },
@@ -22,8 +21,11 @@ export function NeonNavbar() {
   return (
     <header className="sticky top-0 z-50 border-b border-[#00E5FF]/15 bg-[#020617]/80 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 sm:px-6 lg:px-8">
-        <Link href="/" className="shrink-0">
-          <HackMbitsLogo size="sm" subtitle="IEDC MBITS" />
+        <Link
+          href="/"
+          className="shrink-0 font-display text-sm font-bold tracking-[0.14em] text-white uppercase transition hover:text-[#00E5FF]"
+        >
+          IEDC <span className="text-[#00E5FF]">MBITS</span>
         </Link>
 
         <nav
