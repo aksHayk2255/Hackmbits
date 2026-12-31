@@ -5,25 +5,24 @@ import path from "node:path";
 
 const REPO_ROOT = process.cwd();
 
-test("[Manual Payment] OCR engine, route, and Tesseract dependency are completely removed", () => {
+test("[Manual Payment] Server-side OCR route stays removed; client-side screenshot check preserves manual approval", () => {
   assert.equal(fs.existsSync(path.join(REPO_ROOT, "src/lib/ocr")), false);
   assert.equal(fs.existsSync(path.join(REPO_ROOT, "src/app/api/admin/payments/[id]/ocr")), false);
-
-  const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "package.json"), "utf8"));
-  assert.equal("tesseract.js" in (pkg.dependencies || {}), false);
+  assert.equal(fs.existsSync(path.join(REPO_ROOT, "src/lib/payment-screenshot-check.ts")), true);
 
   const nextCfg = fs.readFileSync(path.join(REPO_ROOT, "next.config.ts"), "utf8");
   assert.doesNotMatch(nextCfg, /tesseract\.js/);
+  assert.match(nextCfg, /https:\/\/cdn\.jsdelivr\.net/);
+  assert.match(nextCfg, /https:\/\/tessdata\.projectnaptha\.com/);
 
-  const filesToCheck = [
+  // Server submit route & admin UI remain 100% free of server-side OCR / auto-approval
+  const serverAndAdminFiles = [
     "src/app/api/public/payments/submit/route.ts",
     "src/components/AdminPaymentsClient.tsx",
-    "src/components/PaymentSubmitClient.tsx",
-    "src/components/ParticipantDashboardClient.tsx",
     "src/components/StatusLookupClient.tsx",
     "src/components/AdminShell.tsx",
   ];
-  for (const rel of filesToCheck) {
+  for (const rel of serverAndAdminFiles) {
     const content = fs.readFileSync(path.join(REPO_ROOT, rel), "utf8");
     assert.doesNotMatch(
       content,
@@ -35,6 +34,17 @@ test("[Manual Payment] OCR engine, route, and Tesseract dependency are completel
     } else {
       assert.match(content, /ocr_match_score:\s*0/);
     }
+  }
+
+  // Both participant upload UIs run client-side verification & auto-fill txn ID
+  for (const rel of [
+    "src/components/PaymentSubmitClient.tsx",
+    "src/components/ParticipantDashboardClient.tsx",
+  ]) {
+    const content = fs.readFileSync(path.join(REPO_ROOT, rel), "utf8");
+    assert.match(content, /verifyPaymentScreenshotInBrowser/);
+    assert.match(content, /scanState === "invalid"/);
+    assert.match(content, /res\.transactionId/);
   }
 });
 

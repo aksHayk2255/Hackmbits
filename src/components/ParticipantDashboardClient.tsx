@@ -23,6 +23,10 @@ import {
   Lock,
 } from "lucide-react";
 import { HackMbitsLogo } from "./HackMbitsLogo";
+import {
+  verifyPaymentScreenshotInBrowser,
+  type PaymentScreenshotCheckResult,
+} from "@/lib/payment-screenshot-check";
 
 type Tab = "overview" | "team" | "payment" | "announcements" | "profile";
 
@@ -164,6 +168,9 @@ export function ParticipantDashboardClient() {
   const [payerName, setPayerName] = useState("");
   const [paidAtLabel, setPaidAtLabel] = useState("");
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [scanState, setScanState] = useState<"idle" | "scanning" | "valid" | "invalid">("idle");
+  const [scanResult, setScanResult] = useState<PaymentScreenshotCheckResult | null>(null);
+  const [scanSeq, setScanSeq] = useState(0);
   const [copiedUpi, setCopiedUpi] = useState(false);
 
   // Profile draft
@@ -313,10 +320,47 @@ export function ParticipantDashboardClient() {
     }
   };
 
+  const handleReceiptSelect = async (f: File | null) => {
+    setReceiptFile(f);
+    setScanResult(null);
+    setToast(null);
+    const nextSeq = scanSeq + 1;
+    setScanSeq(nextSeq);
+    if (!f) {
+      setScanState("idle");
+      return;
+    }
+    setScanState("scanning");
+    const expected = data?.registration?.amount_due || 800;
+    const res = await verifyPaymentScreenshotInBrowser(f, expected);
+    setScanSeq((curr) => {
+      if (curr !== nextSeq) return curr;
+      setScanResult(res);
+      setScanState(res.isValid ? "valid" : "invalid");
+      if (res.transactionId) {
+        setTxRef(res.transactionId);
+      }
+      return curr;
+    });
+  };
+
   const handlePaymentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!data?.registration || !receiptFile) {
       setToast({ type: "err", text: "Please select a payment screenshot (PNG, JPG, JPEG, or WEBP)." });
+      return;
+    }
+    if (scanState === "scanning") {
+      setToast({ type: "err", text: "Please wait while we verify your payment screenshot." });
+      return;
+    }
+    if (scanState === "invalid") {
+      setToast({
+        type: "err",
+        text:
+          scanResult?.reason ||
+          `Please upload a valid ₹${data.registration.amount_due || 800} payment screenshot showing the amount or Transaction / UTR ID.`,
+      });
       return;
     }
     setToast(null);
@@ -340,6 +384,8 @@ export function ParticipantDashboardClient() {
       }
       setTxRef("");
       setReceiptFile(null);
+      setScanState("idle");
+      setScanResult(null);
       setToast({
         type: "ok",
         text: "PAYMENT SUBMITTED SUCCESSFULLY — Your payment is awaiting administrator verification.",
@@ -960,8 +1006,46 @@ export function ParticipantDashboardClient() {
 
                         {canUpload && (
                           <form onSubmit={handlePaymentSubmit} className="space-y-3">
+                            <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-[#00E5FF]/35 bg-[#020617] p-5 text-center text-xs text-slate-300 hover:border-[#00E5FF]">
+                              <Upload className="mb-1.5 h-5 w-5 text-[#00E5FF]" />
+                              {receiptFile
+                                ? receiptFile.name
+                                : "Upload Payment Screenshot (PNG, JPG, JPEG, WEBP)"}
+                              <span className="mt-1 text-[11px] text-slate-500">
+                                Automatically checks for ₹{data.registration.amount_due || 800} &amp; Transaction ID
+                              </span>
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                className="sr-only"
+                                onChange={(e) => handleReceiptSelect(e.target.files?.[0] || null)}
+                              />
+                            </label>
+
+                            {scanState === "scanning" && (
+                              <div className="flex items-center gap-2 rounded-xl border border-[#00E5FF]/30 bg-[#0057FF]/10 px-3.5 py-2.5 text-xs text-[#00E5FF]">
+                                <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                                Checking screenshot for ₹{data.registration.amount_due || 800} and Transaction ID...
+                              </div>
+                            )}
+                            {scanState === "valid" && scanResult && (
+                              <div className="flex items-start gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-200">
+                                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                                <span>{scanResult.summary}</span>
+                              </div>
+                            )}
+                            {scanState === "invalid" && scanResult && (
+                              <div
+                                role="alert"
+                                className="flex items-start gap-2 rounded-xl border border-rose-400/40 bg-rose-500/15 px-3.5 py-2.5 text-xs text-rose-200"
+                              >
+                                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+                                <span>{scanResult.reason}</span>
+                              </div>
+                            )}
+
                             <input
-                              placeholder="UTR / Reference (optional)"
+                              placeholder="UTR / Transaction ID (auto-filled when detected)"
                               value={txRef}
                               onChange={(e) => setTxRef(e.target.value)}
                               className="w-full rounded-xl border border-slate-700/80 bg-[#020617] px-3.5 py-2 text-xs text-white"
@@ -978,25 +1062,15 @@ export function ParticipantDashboardClient() {
                               onChange={(e) => setPaidAtLabel(e.target.value)}
                               className="w-full rounded-xl border border-slate-700/80 bg-[#020617] px-3.5 py-2 text-xs text-white"
                             />
-                            <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-[#00E5FF]/35 bg-[#020617] p-5 text-center text-xs text-slate-300 hover:border-[#00E5FF]">
-                              <Upload className="mb-1.5 h-5 w-5 text-[#00E5FF]" />
-                              {receiptFile
-                                ? receiptFile.name
-                                : "Upload Screenshot (PNG, JPG, JPEG, WEBP)"}
-                              <input
-                                type="file"
-                                accept="image/png,image/jpeg,image/webp"
-                                className="sr-only"
-                                onChange={(e) => setReceiptFile(e.target.files?.[0] || null)}
-                              />
-                            </label>
                             <button
                               type="submit"
-                              disabled={busy}
-                              className="nm-glow-btn flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold uppercase tracking-wider text-white disabled:opacity-60"
+                              disabled={busy || scanState === "scanning" || scanState === "invalid"}
+                              className="nm-glow-btn flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold uppercase tracking-wider text-white disabled:cursor-not-allowed disabled:opacity-50"
                             >
-                              {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                              Submit Payment
+                              {(busy || scanState === "scanning") && (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              )}
+                              {scanState === "scanning" ? "Checking Screenshot..." : "Submit Payment"}
                             </button>
                           </form>
                         )}

@@ -11,6 +11,10 @@ import {
   ShieldAlert,
   ArrowRight,
 } from "lucide-react";
+import {
+  verifyPaymentScreenshotInBrowser,
+  type PaymentScreenshotCheckResult,
+} from "@/lib/payment-screenshot-check";
 
 interface PaymentInfoResponse {
   registration: {
@@ -62,6 +66,9 @@ export function PaymentSubmitClient({
   const [paidAtLabel, setPaidAtLabel] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string>("");
+  const [scanState, setScanState] = useState<"idle" | "scanning" | "valid" | "invalid">("idle");
+  const [scanResult, setScanResult] = useState<PaymentScreenshotCheckResult | null>(null);
+  const scanSeqRef = React.useRef(0);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [result, setResult] = useState<SubmitResult | null>(null);
@@ -91,13 +98,26 @@ export function PaymentSubmitClient({
     };
   }, [registrationCode]);
 
-  const handleFileChange = (f: File | null) => {
+  const handleFileChange = async (f: File | null) => {
     setFile(f);
+    setScanResult(null);
+    setSubmitError("");
+    const seq = ++scanSeqRef.current;
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     if (f) {
       setPreviewUrl(URL.createObjectURL(f));
+      setScanState("scanning");
+      const expected = info?.registration.amount_due || 800;
+      const res = await verifyPaymentScreenshotInBrowser(f, expected);
+      if (scanSeqRef.current !== seq) return;
+      setScanResult(res);
+      setScanState(res.isValid ? "valid" : "invalid");
+      if (res.transactionId) {
+        setTransactionRef(res.transactionId);
+      }
     } else {
       setPreviewUrl("");
+      setScanState("idle");
     }
   };
 
@@ -116,6 +136,17 @@ export function PaymentSubmitClient({
     setSubmitError("");
     if (!file) {
       setSubmitError("Please upload your payment screenshot (PNG, JPG, JPEG, or WEBP).");
+      return;
+    }
+    if (scanState === "scanning") {
+      setSubmitError("Please wait while we verify your payment screenshot.");
+      return;
+    }
+    if (scanState === "invalid") {
+      setSubmitError(
+        scanResult?.reason ||
+          `Please upload a valid ₹${info?.registration.amount_due || 800} payment screenshot showing the amount or Transaction / UTR ID.`
+      );
       return;
     }
 
@@ -400,16 +431,44 @@ export function PaymentSubmitClient({
                   />
                 </div>
               )}
+
+              {scanState === "scanning" && (
+                <div className="mt-3 flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 p-3 text-xs text-indigo-800">
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                  <span>Checking screenshot for ₹{info.registration.amount_due || 800} and Transaction ID...</span>
+                </div>
+              )}
+              {scanState === "valid" && scanResult && (
+                <div className="mt-3 flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                  <span>{scanResult.summary}</span>
+                </div>
+              )}
+              {scanState === "invalid" && scanResult && (
+                <div
+                  role="alert"
+                  className="mt-3 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800"
+                >
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                  <span>{scanResult.reason}</span>
+                </div>
+              )}
             </div>
           </div>
 
           <button
             type="submit"
-            disabled={submitting}
-            className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 disabled:opacity-60"
+            disabled={submitting || scanState === "scanning" || scanState === "invalid"}
+            className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-            {submitting ? "Uploading Screenshot..." : "Submit Payment for Verification"}
+            {(submitting || scanState === "scanning") && (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            )}
+            {submitting
+              ? "Uploading Screenshot..."
+              : scanState === "scanning"
+              ? "Checking Screenshot..."
+              : "Submit Payment for Verification"}
           </button>
         </form>
       </div>
