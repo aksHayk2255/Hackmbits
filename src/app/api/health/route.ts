@@ -11,6 +11,7 @@ type HealthStage = "env" | "url_validation" | "header_validation" | "fetch" | "r
 function sanitizeDiagnostic(raw: string): string {
   return raw
     .replace(/https?:\/\/[^\s"'<>]+/gi, "[url]")
+    .replace(/[a-z0-9-]+\.supabase\.co/gi, "[supabase-host]")
     .replace(/sb_(secret|publishable)_[A-Za-z0-9_-]+/gi, "[key]")
     .replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, "[jwt]")
     .replace(/\s+/g, " ")
@@ -216,12 +217,31 @@ async function probeSupabaseRest(): Promise<{
         errorMessage: `exceeded_${HEALTH_TIMEOUT_MS}ms`,
       };
     }
+    const cause =
+      err instanceof Error && "cause" in err
+        ? (err.cause as { code?: unknown; message?: unknown; name?: unknown } | undefined)
+        : undefined;
+    const causeCode =
+      typeof cause?.code === "string" && /^[A-Z0-9_]{2,40}$/i.test(cause.code)
+        ? cause.code
+        : undefined;
+    const causeMsg =
+      typeof cause?.message === "string"
+        ? sanitizeDiagnostic(cause.message)
+        : undefined;
+    const baseMsg = err instanceof Error ? sanitizeDiagnostic(err.message) : "fetch_failed";
     return {
       status: "error",
       stage: "fetch",
       urlDiag: urlCheck.diag,
       errorName: err instanceof Error ? err.name : "UnknownError",
-      errorMessage: err instanceof Error ? sanitizeDiagnostic(err.message) : "fetch_failed",
+      errorMessage: [
+        baseMsg,
+        causeCode ? `cause_code=${causeCode}` : "",
+        causeMsg ? `cause_msg=${causeMsg}` : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
     };
   }
 
