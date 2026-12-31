@@ -23,9 +23,17 @@ export function NeonNavbar() {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 sm:px-6 lg:px-8">
         <Link
           href="/"
-          className="shrink-0 font-display text-sm font-bold tracking-[0.14em] text-white uppercase transition hover:text-[#00E5FF]"
+          aria-label="IEDC MBITS Home"
+          className="inline-flex shrink-0 items-center transition hover:opacity-90"
         >
-          IEDC <span className="text-[#00E5FF]">MBITS</span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/branding/iedc-mbits-logo.png"
+            alt="IEDC MBITS"
+            width={325}
+            height={532}
+            className="h-12 w-auto object-contain [filter:drop-shadow(0_0_8px_rgba(0,229,255,0.2))]"
+          />
         </Link>
 
         <nav
