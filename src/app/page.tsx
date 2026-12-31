@@ -3,14 +3,10 @@ import {
   ArrowRight,
   Calendar,
   Clock,
-  Code2,
-  Cpu,
   ExternalLink,
-  Lightbulb,
   MapPin,
   Rocket,
   Sparkles,
-  Terminal,
   Trophy,
   Users,
   Zap,
@@ -54,12 +50,13 @@ export default async function HomePage() {
 
   const timeline =
     primaryEvent && primaryEvent.schedule.length > 0
-      ? primaryEvent.schedule.map((s) => ({
-          date: `${s.day}${s.time ? ` · ${s.time}` : ""}`,
-          label: s.title,
-          detail: s.description,
-        }))
-      : OFFICIAL_TIMELINE;
+      ? primaryEvent.schedule
+          .filter((s) => !/^(event day|hackathon ends)$/i.test((s.title || "").trim()))
+          .map((s) => ({
+            date: `${s.day.replace(/January/i, "Jan")}${s.time ? ` · ${s.time}` : ""}`,
+            label: s.title.replace(/Scheduled Ending Time/i, "Concludes"),
+          }))
+      : OFFICIAL_TIMELINE.map((s) => ({ date: s.date, label: s.label }));
 
   const tracks = primaryEvent?.tracks ?? [];
   const prizePoolDisplay = settings.prize_pool_label && !settings.prize_pool_label.startsWith("[")
@@ -107,23 +104,16 @@ export default async function HomePage() {
             />
           </div>
 
-          <div className="mt-6 inline-flex items-center justify-center rounded-full border border-[#00E5FF]/25 bg-[#04122E]/80 px-4 py-1.5 text-xs font-medium tracking-wide text-[#00E5FF]">
-            13-Hour Overnight Hackathon · {HACKMBITS_DEFAULTS.organizerShort}
-          </div>
-
-          <h1 className="mt-5 font-display text-3xl font-extrabold leading-[1.12] tracking-tight text-white sm:text-5xl lg:text-[3.5rem]">
+          <h1 className="mt-6 font-display text-3xl font-extrabold leading-[1.12] tracking-tight text-white sm:text-5xl lg:text-[3.5rem]">
             Where the Night <span className="nm-text-gradient">Compiles.</span>
           </h1>
 
-          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
+          <p className="mt-3 text-sm font-medium text-slate-300 sm:text-base">
             {dateDisplay} · {venueDisplay}
-            <br className="sm:hidden" />
-            <span className="hidden sm:inline"> · </span>
-            Organised by <span className="font-medium text-white">{HACKMBITS_DEFAULTS.organizer}</span>
           </p>
 
           {/* Centered CTAs — full-width on narrow phones, inline on tablet/desktop */}
-          <div className="mt-8 flex w-full max-w-sm flex-col gap-3 sm:max-w-none sm:w-auto sm:flex-row sm:items-center sm:justify-center sm:gap-4">
+          <div className="mt-7 flex w-full max-w-sm flex-col gap-3 sm:max-w-none sm:w-auto sm:flex-row sm:items-center sm:justify-center sm:gap-4">
             <Link
               href="/signup"
               className="nm-glow-btn inline-flex w-full items-center justify-center gap-2 rounded-xl px-7 py-3.5 text-sm font-semibold text-white sm:w-auto"
@@ -135,15 +125,12 @@ export default async function HomePage() {
               href="#about"
               className="inline-flex w-full items-center justify-center rounded-xl border border-[#00E5FF]/25 bg-[#04122E]/70 px-7 py-3.5 text-sm font-semibold text-slate-100 transition hover:border-[#00E5FF]/60 hover:text-white sm:w-auto"
             >
-              Explore Event
+              Details
             </a>
           </div>
 
           {/* Centered Live Countdown */}
-          <div className="mt-10 flex w-full flex-col items-center">
-            <div className="mb-3 text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">
-              Starts 15 January 2027 · 6:30 PM IST
-            </div>
+          <div className="mt-9 flex w-full flex-col items-center">
             <CountdownTimer
               targetIso={HACKMBITS_DEFAULTS.eventStartIso}
               endIso={HACKMBITS_DEFAULTS.eventEndIso}
@@ -153,126 +140,90 @@ export default async function HomePage() {
       </section>
 
       {/* =====================================================================
-          EVENT INFORMATION STRIP
+          KEY FACTS STRIP — Single At-a-Glance Summary
          ===================================================================== */}
       <section className="border-b border-[#00E5FF]/15 bg-[#04122E]/75">
-        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-3 px-5 py-6 sm:grid-cols-3 sm:gap-4 sm:px-6 lg:grid-cols-5 lg:px-8">
+        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-3 px-5 py-5 sm:grid-cols-4 sm:gap-4 sm:px-6 lg:px-8">
           {[
-            { icon: Calendar, label: "15–16 Jan 2027", span: "" },
-            { icon: Clock, label: "13 Hours", span: "" },
-            { icon: Trophy, label: `${prizePoolDisplay} Prize Pool`, span: "" },
-            { icon: Users, label: "1–4 Members", span: "" },
-            { icon: MapPin, label: "MBITS, Kothamangalam", span: "col-span-2 sm:col-span-2 lg:col-span-1" },
-          ].map(({ icon: Icon, label, span }) => (
+            { icon: Clock, label: "13 Hours", sub: "Overnight" },
+            { icon: Trophy, label: prizePoolDisplay, sub: "Prize Pool" },
+            { icon: Users, label: "1–4 Members", sub: "₹800 / Team" },
+            { icon: Calendar, label: "5–13 Jan", sub: "Registration" },
+          ].map(({ icon: Icon, label, sub }) => (
             <div
-              key={label}
-              className={`flex items-center justify-center gap-2.5 rounded-xl border border-[#00E5FF]/12 bg-[#020617]/55 px-3 py-3.5 text-center ${span}`}
+              key={sub}
+              className="flex items-center gap-3 rounded-xl border border-[#00E5FF]/12 bg-[#020617]/55 px-3.5 py-3"
             >
               <Icon className="h-4 w-4 shrink-0 text-[#00E5FF]" />
-              <span className="text-xs font-semibold text-white">
-                {label}
-              </span>
+              <div className="min-w-0">
+                <div className="truncate text-sm font-bold text-white">{label}</div>
+                <div className="truncate text-[11px] text-slate-400">{sub}</div>
+              </div>
             </div>
           ))}
         </div>
       </section>
 
       {/* =====================================================================
-          ABOUT HACKMBITS
+          ABOUT — Short & Scannable
          ===================================================================== */}
-      <section id="about" className="relative mx-auto max-w-7xl px-5 py-16 sm:px-6 sm:py-20 lg:px-8">
-        <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
-          <div className="lg:col-span-7">
-            <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00E5FF]">
-              About HackMBITS
-            </div>
-            <h2 className="mt-3 font-display text-2xl font-bold tracking-tight text-white sm:text-4xl">
-              One Night. One Arena.{" "}
-              <span className="nm-text-electric">Pure Build Mode.</span>
-            </h2>
-            <div className="mt-6 space-y-4 text-sm leading-relaxed text-slate-300 sm:text-base">
-              {HACKMBITS_DEFAULTS.aboutParagraphs.map((para, i) => (
-                <p
-                  key={i}
-                  className={
-                    i === HACKMBITS_DEFAULTS.aboutParagraphs.length - 1
-                      ? "font-semibold text-[#00E5FF]"
-                      : ""
-                  }
-                >
-                  {para}
-                </p>
-              ))}
-            </div>
+      <section id="about" className="mx-auto max-w-5xl px-5 py-14 sm:px-6 sm:py-16 lg:px-8">
+        <div className="text-center">
+          <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00E5FF]">
+            About
           </div>
-
-          <div className="lg:col-span-5">
-            <div className="nm-glass rounded-2xl p-6 sm:p-7">
-              <h3 className="font-display text-base font-bold text-white">
-                Event Overview
-              </h3>
-              <dl className="mt-5 divide-y divide-slate-800/80 text-sm">
-                {[
-                  ["Event", "HACKMBITS 2027"],
-                  ["Format", "13-hour overnight hackathon"],
-                  ["Eligibility", "B.Tech, MCA & BCA students"],
-                  ["Team Size", "1 to 4 members"],
-                  ["Registration Fee", "₹800 per team"],
-                  ["Prize Pool", prizePoolDisplay],
-                ].map(([label, value]) => (
-                  <div key={label} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
-                    <dt className="text-slate-400">{label}</dt>
-                    <dd className="text-right font-semibold text-white">{value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          </div>
+          <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            13-Hour Overnight Hackathon
+          </h2>
+          <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
+            {HACKMBITS_DEFAULTS.aboutParagraphs[1]}
+          </p>
+          <p className="mt-3 text-sm font-semibold text-[#00E5FF]">
+            {HACKMBITS_DEFAULTS.aboutParagraphs[3]}
+          </p>
+          <p className="mt-4 inline-flex items-center gap-1.5 text-xs text-slate-400">
+            <MapPin className="h-3.5 w-3.5 text-[#00E5FF]" />
+            Open to B.Tech, MCA &amp; BCA students · {HACKMBITS_DEFAULTS.institutionShort}
+          </p>
         </div>
       </section>
 
       {/* =====================================================================
-          ABOUT IEDC MBITS
+          ABOUT IEDC MBITS — Compact 4-Card Row
          ===================================================================== */}
       <section
         id="iedc"
-        className="border-y border-[#00E5FF]/15 bg-[#04122E]/40 py-16 sm:py-20"
+        className="border-y border-[#00E5FF]/15 bg-[#04122E]/40 py-14 sm:py-16"
       >
-        <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-end justify-between gap-5">
-            <div className="max-w-2xl">
+        <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
               <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00E5FF]">
-                Organiser
+                Organised by
               </div>
-              <h2 className="mt-3 font-display text-2xl font-bold tracking-tight text-white sm:text-4xl">
-                About IEDC MBITS
+              <h2 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                IEDC MBITS
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-slate-300 sm:text-base">
-                The <strong className="font-semibold text-white">{HACKMBITS_DEFAULTS.organizer}</strong> serves as
-                the campus hub for innovation, entrepreneurship development, mentorship, and student
-                technical initiatives at{" "}
-                <strong className="font-semibold text-white">{HACKMBITS_DEFAULTS.institution}</strong>.
-              </p>
             </div>
             <a
               href={HACKMBITS_DEFAULTS.iedcReferenceUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-xl border border-[#00E5FF]/25 bg-[#020617]/70 px-4 py-2.5 text-xs font-semibold text-[#00E5FF] transition hover:border-[#00E5FF] hover:bg-[#04122E]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#00E5FF]/25 bg-[#020617]/70 px-4 py-2 text-xs font-semibold text-[#00E5FF] transition hover:border-[#00E5FF]"
             >
-              Official IEDC Page
+              Official Page
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
           </div>
 
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 sm:gap-5">
+          <div className="mt-7 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {IEDC_POINTS.map((item) => (
-              <div key={item.title} className="nm-glass nm-glass-hover rounded-2xl p-6">
-                <Sparkles className="h-5 w-5 text-[#00E5FF]" />
-                <h3 className="mt-4 font-display text-base font-bold text-white">
+              <div key={item.title} className="nm-glass rounded-2xl p-4 sm:p-5">
+                <Sparkles className="h-4 w-4 text-[#00E5FF]" />
+                <h3 className="mt-3 font-display text-sm font-bold text-white sm:text-base">
                   {item.title}
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-300">
+                <p className="mt-1 text-xs leading-relaxed text-slate-400 sm:text-sm">
                   {item.desc}
                 </p>
               </div>
@@ -282,34 +233,31 @@ export default async function HomePage() {
       </section>
 
       {/* =====================================================================
-          WHY PARTICIPATE
+          WHY PARTICIPATE — 4 Crisp Highlights
          ===================================================================== */}
-      <section id="why" className="mx-auto max-w-7xl px-5 py-16 sm:px-6 sm:py-20 lg:px-8">
+      <section id="why" className="mx-auto max-w-6xl px-5 py-14 sm:px-6 sm:py-16 lg:px-8">
         <div className="text-center">
           <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00E5FF]">
-            Why Participate
+            Why Join
           </div>
-          <h2 className="mt-3 font-display text-2xl font-bold tracking-tight text-white sm:text-4xl">
+          <h2 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
             Why Build at <span className="nm-text-electric">HACKMBITS?</span>
           </h2>
         </div>
 
-        <div className="mt-10 grid gap-4 sm:mt-12 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {WHY_PARTICIPATE_ITEMS.map((item, idx) => {
-            const icons = [Zap, Trophy, Rocket, Users, Cpu, Lightbulb, Code2, Terminal];
+            const icons = [Zap, Trophy, Rocket, Sparkles];
             const Icon = icons[idx % icons.length];
             return (
-              <div
-                key={item.title}
-                className="nm-glass nm-glass-hover rounded-2xl p-5 sm:p-6"
-              >
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#00E5FF]/20 bg-[#0057FF]/12 text-[#00E5FF]">
-                  <Icon className="h-5 w-5" />
+              <div key={item.title} className="nm-glass rounded-2xl p-4 sm:p-5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#00E5FF]/20 bg-[#0057FF]/12 text-[#00E5FF]">
+                  <Icon className="h-4 w-4" />
                 </div>
-                <h3 className="mt-4 font-display text-base font-bold text-white">
+                <h3 className="mt-3.5 font-display text-sm font-bold text-white sm:text-base">
                   {item.title}
                 </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-400">
+                <p className="mt-1 text-xs leading-relaxed text-slate-400 sm:text-sm">
                   {item.desc}
                 </p>
               </div>
@@ -319,38 +267,33 @@ export default async function HomePage() {
       </section>
 
       {/* =====================================================================
-          EVENT TRACKS
+          TRACKS
          ===================================================================== */}
       <section
         id="tracks"
-        className="border-y border-[#00E5FF]/15 bg-[#04122E]/45 py-16 sm:py-20"
+        className="border-y border-[#00E5FF]/15 bg-[#04122E]/45 py-14 sm:py-16"
       >
-        <div className="mx-auto max-w-5xl px-5 text-center sm:px-6">
+        <div className="mx-auto max-w-4xl px-5 text-center sm:px-6">
           <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00E5FF]">
-            Tracks &amp; Problem Statements
+            Tracks
           </div>
           {tracks.length > 0 ? (
-            <div className="mt-10 grid gap-5 text-left sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-7 grid gap-4 text-left sm:grid-cols-2 lg:grid-cols-3">
               {tracks.map((t, i) => (
-                <div key={i} className="nm-glass nm-glass-hover rounded-2xl p-6">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-[#00E5FF]">
-                    Track 0{i + 1}
-                  </div>
-                  <h3 className="mt-2 font-display text-lg font-bold text-white">
-                    {t.name}
-                  </h3>
-                  <p className="mt-1.5 text-sm text-slate-300">{t.description}</p>
+                <div key={i} className="nm-glass rounded-2xl p-5">
+                  <div className="text-xs font-semibold text-[#00E5FF]">Track 0{i + 1}</div>
+                  <h3 className="mt-1.5 font-display text-base font-bold text-white">{t.name}</h3>
+                  <p className="mt-1 text-xs text-slate-300">{t.description}</p>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="nm-glass mx-auto mt-8 max-w-2xl rounded-2xl border border-[#00E5FF]/20 p-8 sm:p-12">
-              <h2 className="font-display text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
-                THE CHALLENGES{" "}
-                <span className="nm-text-gradient">ARE COMING.</span>
+            <div className="nm-glass mx-auto mt-6 max-w-xl rounded-2xl border border-[#00E5FF]/20 p-7 sm:p-10">
+              <h2 className="font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                THE CHALLENGES <span className="nm-text-gradient">ARE COMING.</span>
               </h2>
-              <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-slate-300 sm:text-base">
-                Tracks and problem statements will be announced soon. Stay tuned for updates from the organisers.
+              <p className="mt-2.5 text-sm text-slate-400">
+                Announcing soon.
               </p>
             </div>
           )}
@@ -358,75 +301,54 @@ export default async function HomePage() {
       </section>
 
       {/* =====================================================================
-          EVENT TIMELINE
+          TIMELINE — Clean Scannable List
          ===================================================================== */}
-      <section id="timeline" className="mx-auto max-w-5xl px-5 py-16 sm:px-6 sm:py-20">
+      <section id="timeline" className="mx-auto max-w-3xl px-5 py-14 sm:px-6 sm:py-16">
         <div className="text-center">
           <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00E5FF]">
             Schedule
           </div>
-          <h2 className="mt-3 font-display text-2xl font-bold tracking-tight text-white sm:text-4xl">
-            Event Timeline
+          <h2 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            Timeline
           </h2>
         </div>
 
-        <div className="relative mt-10 space-y-4 before:absolute before:left-[18px] before:top-2 before:bottom-2 before:w-px before:bg-gradient-to-b before:from-[#00E5FF]/70 before:via-[#0057FF]/50 before:to-transparent sm:mt-12 sm:space-y-5 sm:before:left-1/2">
-          {timeline.map((step, i) => {
-            const left = i % 2 === 0;
-            return (
-              <div
-                key={`${step.date}-${step.label}`}
-                className={`relative flex items-start gap-4 sm:items-center sm:gap-5 ${
-                  left ? "sm:flex-row" : "sm:flex-row-reverse"
-                }`}
-              >
-                <div className="relative z-10 mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#00E5FF]/50 bg-[#020617] text-xs font-bold tabular-nums text-[#00E5FF] sm:absolute sm:left-1/2 sm:mt-0 sm:-translate-x-1/2">
+        <ol className="mt-8 divide-y divide-slate-800/80 overflow-hidden rounded-2xl border border-[#00E5FF]/15 bg-[#04122E]/45">
+          {timeline.map((step, i) => (
+            <li
+              key={`${step.date}-${step.label}`}
+              className="flex flex-col gap-1 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+            >
+              <div className="flex items-center gap-3">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#0057FF]/15 text-[11px] font-bold tabular-nums text-[#00E5FF]">
                   {String(i + 1).padStart(2, "0")}
-                </div>
-                <div
-                  className={`nm-glass nm-glass-hover w-full rounded-2xl p-4 sm:w-[calc(50%-34px)] sm:p-5 ${
-                    left ? "sm:text-right" : "sm:text-left"
-                  }`}
-                >
-                  <div className="text-xs font-semibold uppercase tracking-wide text-[#00E5FF]">
-                    {step.date}
-                  </div>
-                  <h3 className="mt-1 font-display text-base font-bold text-white">
-                    {step.label}
-                  </h3>
-                  {step.detail && (
-                    <p className="mt-1 text-sm leading-relaxed text-slate-400">{step.detail}</p>
-                  )}
-                </div>
+                </span>
+                <span className="font-display text-sm font-bold text-white sm:text-base">
+                  {step.label}
+                </span>
               </div>
-            );
-          })}
-        </div>
+              <span className="pl-9 text-xs font-medium tabular-nums text-[#00E5FF] sm:pl-0 sm:text-sm">
+                {step.date}
+              </span>
+            </li>
+          ))}
+        </ol>
       </section>
 
       {/* =====================================================================
-          PRIZES
+          PRIZE POOL
          ===================================================================== */}
       <section
         id="prizes"
-        className="relative overflow-hidden border-y border-[#00E5FF]/15 bg-[#04122E]/50 py-16 sm:py-20"
+        className="border-y border-[#00E5FF]/15 bg-[#04122E]/50 py-14 sm:py-16"
       >
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(0,87,255,0.16),transparent_62%)]" />
-        <div className="relative mx-auto max-w-3xl px-5 text-center sm:px-6">
-          <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00E5FF]">
-            Rewards
+        <div className="mx-auto max-w-2xl px-5 text-center sm:px-6">
+          <Trophy className="mx-auto h-9 w-9 text-[#00E5FF]" />
+          <div className="mt-3 text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
+            Total Prize Pool
           </div>
-          <div className="nm-glass nm-neon-border mx-auto mt-6 rounded-3xl p-8 sm:p-14">
-            <Trophy className="mx-auto h-11 w-11 text-[#00E5FF]" />
-            <div className="mt-5 text-xs font-semibold uppercase tracking-[0.2em] text-slate-300">
-              Total Prize Pool
-            </div>
-            <div className="mt-2 font-display text-5xl font-extrabold tracking-tight nm-text-gradient sm:text-7xl">
-              {prizePoolDisplay}
-            </div>
-            <p className="mx-auto mt-4 max-w-md text-sm text-slate-400">
-              Prize distribution details will be announced by the organisers.
-            </p>
+          <div className="mt-1 font-display text-5xl font-extrabold tracking-tight nm-text-gradient sm:text-6xl">
+            {prizePoolDisplay}
           </div>
         </div>
       </section>
@@ -434,71 +356,68 @@ export default async function HomePage() {
       {/* =====================================================================
           RULES & ELIGIBILITY
          ===================================================================== */}
-      <section id="rules" className="mx-auto max-w-4xl px-5 py-16 sm:px-6 sm:py-20">
-        <div>
+      <section id="rules" className="mx-auto max-w-3xl px-5 py-14 sm:px-6 sm:py-16">
+        <div className="text-center">
           <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00E5FF]">
             Guidelines
           </div>
-          <h2 className="mt-3 font-display text-2xl font-bold tracking-tight text-white sm:text-4xl">
-            Rules &amp; Eligibility
+          <h2 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            Rules
           </h2>
         </div>
 
-        <ul className="mt-8 space-y-3">
+        <ul className="mt-7 divide-y divide-slate-800/80 overflow-hidden rounded-2xl border border-[#00E5FF]/15 bg-[#04122E]/40">
           {rules.map((rule, i) => (
             <li
               key={i}
-              className="nm-glass flex items-start gap-4 rounded-xl p-4 text-sm leading-relaxed text-slate-200 sm:p-5"
+              className="flex items-start gap-3.5 px-5 py-3.5 text-sm leading-relaxed text-slate-200"
             >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#00E5FF]/25 bg-[#0057FF]/12 text-xs font-bold tabular-nums text-[#00E5FF]">
+              <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#0057FF]/15 text-[11px] font-bold tabular-nums text-[#00E5FF]">
                 {String(i + 1).padStart(2, "0")}
               </span>
-              <span className="pt-0.5">{rule}</span>
+              <span>{rule}</span>
             </li>
           ))}
         </ul>
       </section>
 
       {/* =====================================================================
-          FAQ
+          FAQ & CTA
          ===================================================================== */}
       <section
         id="faq"
-        className="border-t border-[#00E5FF]/15 bg-[#04122E]/35 py-16 sm:py-20"
+        className="border-t border-[#00E5FF]/15 bg-[#04122E]/35 py-14 sm:py-16"
       >
-        <div className="mx-auto max-w-4xl px-5 sm:px-6">
+        <div className="mx-auto max-w-3xl px-5 sm:px-6">
           <div className="text-center">
-            <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00E5FF]">
+            <h2 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
               FAQ
-            </div>
-            <h2 className="mt-3 font-display text-2xl font-bold tracking-tight text-white sm:text-4xl">
-              Frequently Asked Questions
             </h2>
           </div>
-          <div className="mt-10">
+          <div className="mt-7">
             <NeonFaqAccordion items={faqs} />
           </div>
 
-          <div className="nm-glass mt-12 rounded-2xl border border-[#00E5FF]/25 p-7 text-center sm:mt-14 sm:p-10">
-            <h3 className="font-display text-2xl font-bold text-white sm:text-3xl">
+          <div className="nm-glass mt-12 rounded-2xl border border-[#00E5FF]/25 p-7 text-center sm:p-9">
+            <h3 className="font-display text-xl font-bold text-white sm:text-2xl">
               Ready to Build?
             </h3>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-300">
-              Create your Team Leader account, register 1–4 members for a flat ₹800 per team, and track your status online.
+            <p className="mt-1.5 text-sm text-slate-400">
+              1–4 members · ₹800 per team
             </p>
-            <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+            <div className="mt-5 flex flex-col justify-center gap-3 sm:flex-row">
               <Link
                 href="/signup"
-                className="nm-glow-btn inline-flex w-full items-center justify-center gap-2 rounded-xl px-7 py-3.5 text-sm font-semibold text-white sm:w-auto"
+                className="nm-glow-btn inline-flex w-full items-center justify-center gap-2 rounded-xl px-7 py-3 text-sm font-semibold text-white sm:w-auto"
               >
                 Register Now
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href="/login"
-                className="inline-flex w-full items-center justify-center rounded-xl border border-slate-600 bg-[#020617] px-7 py-3.5 text-sm font-semibold text-white hover:border-[#00E5FF]/60 hover:text-[#00E5FF] sm:w-auto"
+                className="inline-flex w-full items-center justify-center rounded-xl border border-slate-600 bg-[#020617] px-7 py-3 text-sm font-semibold text-white hover:border-[#00E5FF]/60 hover:text-[#00E5FF] sm:w-auto"
               >
-                Participant Login
+                Login
               </Link>
             </div>
           </div>

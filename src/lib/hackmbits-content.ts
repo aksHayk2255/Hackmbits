@@ -58,47 +58,29 @@ export function resolveConfiguredFeePerTeam(
 
 export const WHY_PARTICIPATE_ITEMS = [
   {
-    title: "Build a working product in 13 hours",
-    desc: "Go from blank screen to functioning prototype inside one focused overnight sprint.",
+    title: "Ship in 13 Hours",
+    desc: "Go from idea to working demo overnight.",
   },
   {
-    title: "Compete for a ₹15,000 prize pool",
-    desc: "Bring your sharpest idea and execution to compete for the official HackMBITS prize pool.",
+    title: "₹15,000 Prize Pool",
+    desc: "Compete for cash prizes with your best build.",
   },
   {
-    title: "Learn rapid prototyping",
-    desc: "Ship fast, iterate under pressure, and sharpen practical product-building instincts.",
+    title: "Solo or Team",
+    desc: "Build alone or with up to 4 friends.",
   },
   {
-    title: "Improve teamwork",
-    desc: "Collaborate solo or with up to 4 builders across design, code, and pitching.",
-  },
-  {
-    title: "Develop problem-solving skills",
-    desc: "Break down real-world challenges into clear, testable engineering solutions.",
-  },
-  {
-    title: "Pitch ideas",
-    desc: "Present what you built clearly and defend your technical and product decisions.",
-  },
-  {
-    title: "Network with innovators",
-    desc: "Meet fellow B.Tech, MCA, and BCA student builders across colleges.",
-  },
-  {
-    title: "Convert ideas into working solutions",
-    desc: "Turn concepts you've sketched in notebooks into live, demo-ready builds.",
+    title: "Network & Pitch",
+    desc: "Meet student builders and present to judges.",
   },
 ];
 
 export const OFFICIAL_TIMELINE = [
-  { date: "5 January 2027", label: "Registration Opens", detail: "Team leader accounts and registrations go live." },
-  { date: "13 January 2027", label: "Registration Closes", detail: "Final cutoff for team registration and fee submission." },
-  { date: "15 January 2027", label: "Event Day", detail: "MBITS, Kothamangalam campus arena opens for builders." },
-  { date: "5:30 PM – 6:30 PM", label: "Reporting", detail: "Participant check-in and team verification at MBITS." },
-  { date: "6:30 PM", label: "Hackathon Begins", detail: "13-hour overnight build sprint officially compiles." },
-  { date: "16 January 2027", label: "Hackathon Ends", detail: "Overnight build concludes at the MBITS arena." },
-  { date: "11:00 AM", label: "Scheduled Ending Time", detail: "Official scheduled conclusion on 16 January 2027." },
+  { date: "5 Jan 2027", label: "Registration Opens", detail: "" },
+  { date: "13 Jan 2027", label: "Registration Closes", detail: "" },
+  { date: "15 Jan · 5:30 PM", label: "Reporting & Check-in", detail: "" },
+  { date: "15 Jan · 6:30 PM", label: "Hackathon Starts", detail: "" },
+  { date: "16 Jan · 11:00 AM", label: "Concludes", detail: "" },
 ];
 
 export const OFFICIAL_RULES = [
@@ -142,19 +124,19 @@ export const OFFICIAL_FAQS = [
 
 export const IEDC_POINTS = [
   {
-    title: "Encouraging Innovation",
-    desc: "Fosters a campus culture where students explore emerging technologies and turn curiosity into prototypes.",
+    title: "Innovation",
+    desc: "Turning ideas into working prototypes.",
   },
   {
-    title: "Entrepreneurship Development",
-    desc: "Supports student-led ideation and entrepreneurial thinking grounded in solving real-world problems.",
+    title: "Entrepreneurship",
+    desc: "Student-led startups and problem solving.",
   },
   {
-    title: "Student Innovation Activities",
-    desc: "Organizes technical workshops, build sprints, and inter-college events such as HACKMBITS 2027.",
+    title: "Events & Sprints",
+    desc: "Workshops and inter-college hackathons.",
   },
   {
-    title: "Mentorship & Technical Development",
-    desc: "Connects students with guidance and collaborative spaces to strengthen engineering and pitching skills.",
+    title: "Mentorship",
+    desc: "Guidance for building and pitching.",
   },
 ];
