@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDataLayer } from "@/lib/data";
 import { sendNotificationSafely } from "@/lib/email";
 import { env } from "@/lib/env";
+import {
+  calculateFeePerTeam,
+  resolveConfiguredFeePerTeam,
+} from "@/lib/hackmbits-content";
 import { getActivePaymentConfig, getSettingsMap } from "@/lib/repositories";
 import {
   checkRateLimit,
@@ -120,13 +124,13 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Strict server-side expected amount fallback (never trusts client underpayment)
-  const amountClaimed =
-    reg.amount_due > 0
-      ? reg.amount_due
-      : Number.isFinite(rawAmountClaimed) && rawAmountClaimed > 0
-      ? rawAmountClaimed
-      : 0;
+  // Strict server-side flat team fee (never trusts any payment amount supplied by the browser).
+  const [settings, registeredMembers] = await Promise.all([
+    getSettingsMap().catch(() => ({} as Record<string, string>)),
+    repo.participants.listByTeam(reg.team_id).catch(() => []),
+  ]);
+  const feePerTeam = resolveConfiguredFeePerTeam(settings);
+  const amountClaimed = calculateFeePerTeam(registeredMembers.length || 1, feePerTeam) || (Number.isFinite(rawAmountClaimed) && rawAmountClaimed > 0 ? rawAmountClaimed : 0);
 
   if (amountClaimed <= 0 || amountClaimed > 1000000) {
     return NextResponse.json(
@@ -196,7 +200,6 @@ export async function POST(req: NextRequest) {
       verification_status: "pending",
     });
 
-    const settings = await getSettingsMap().catch(() => ({} as Record<string, string>));
     await sendNotificationSafely({
       to: leaderEmail,
       template: "payment_submission_received",

@@ -8,7 +8,6 @@ import {
   ExternalLink,
   Lightbulb,
   MapPin,
-  MousePointer2,
   Rocket,
   Sparkles,
   Terminal,
@@ -158,43 +157,24 @@ export default async function HomePage() {
             </div>
           </div>
 
-          {/* Right Hero Stacked Typography Card (HACK / M / BITS) */}
-          <div className="relative lg:col-span-5">
-            <div className="nm-selection-box relative mx-auto max-w-md rounded-2xl bg-[#04122E]/70 p-6 sm:p-8 backdrop-blur-xl -rotate-1 hover:rotate-0 transition-transform duration-500">
-              <div className="flex items-center justify-between border-b border-[#00E5FF]/15 pb-3 font-code text-[10px] text-slate-400">
-                <span className="flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-[#00E5FF]" />
-                  arena.hackmbits.2027
-                </span>
-                <span className="text-[#00E5FF]">NO SLEEP MODE</span>
-              </div>
-
-              <div className="py-8 text-center font-display font-black leading-[0.86] tracking-[-0.05em] select-none">
-                <div className="text-6xl text-white sm:text-7xl">HACK</div>
-                <div className="relative my-1 flex items-center justify-center">
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute h-24 w-24 rounded-full bg-[#00E5FF]/25 blur-2xl nm-pulse-glow"
-                  />
-                  <span className="relative text-7xl sm:text-8xl nm-m-animate">
-                    M
-                  </span>
-                </div>
-                <div className="text-6xl text-white sm:text-7xl">BITS</div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5 border-t border-[#00E5FF]/15 pt-4 font-code text-[11px]">
-                <div className="rounded-lg border border-slate-800 bg-[#020617]/80 px-3 py-2">
-                  <div className="text-slate-500">FEE / PERSON</div>
-                  <div className="font-bold text-[#00E5FF]">₹200</div>
-                </div>
-                <div className="rounded-lg border border-slate-800 bg-[#020617]/80 px-3 py-2">
-                  <div className="text-slate-500">PRIZE POOL</div>
-                  <div className="font-bold text-white">{prizePoolDisplay}</div>
-                </div>
-              </div>
-
-              <MousePointer2 className="pointer-events-none absolute -bottom-4 -right-3 h-7 w-7 text-[#00E5FF] drop-shadow-[0_0_12px_rgba(0,229,255,0.8)]" />
+          {/* Right Hero — Clean Optimised Official HACKMBITS Wordmark */}
+          <div className="relative flex items-center justify-center lg:col-span-5">
+            <div className="relative flex w-full max-w-md flex-col items-center justify-center py-6 sm:py-10">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-br from-[#0057FF]/28 via-[#00E5FF]/18 to-transparent blur-[80px] nm-pulse-glow"
+              />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/branding/hackmbits-wordmark.png?v=2"
+                alt="HACKMBITS 2027 — Build. Innovate. Disrupt."
+                width={520}
+                height={200}
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
+                className="relative w-full max-w-[380px] sm:max-w-[440px] h-auto object-contain select-none nm-float-slow [filter:contrast(1.06)_saturate(1.14)_drop-shadow(0_0_24px_rgba(0,229,255,0.42))_drop-shadow(0_0_52px_rgba(0,87,255,0.28))]"
+              />
             </div>
           </div>
         </div>
@@ -266,7 +246,7 @@ export default async function HomePage() {
   "mode": "13-hour overnight",
   "eligibility": ["B.Tech", "MCA", "BCA"],
   "teamSize": { "min": 1, "max": 4 },
-  "feePerParticipant": 200,
+  "feePerTeam": 800,
   "prizePool": "₹15,000",
   "sleepMode": false
 }`}
@@ -533,7 +513,7 @@ export default async function HomePage() {
               Ready to Compile?
             </h3>
             <p className="mx-auto mt-2 max-w-md text-sm text-slate-300">
-              Create your Team Leader account, register 1–4 members at ₹200/participant, and track your status live.
+              Create your Team Leader account, register 1–4 members at ₹800 per team, and track your status live.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link

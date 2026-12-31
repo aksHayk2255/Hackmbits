@@ -204,6 +204,8 @@ export interface RegistrationPaymentInfoRow {
   registration_fee_label: string;
   team_name: string;
   team_code: string;
+  team_id?: EntityId;
+  member_count?: number;
 }
 
 export interface RegistrationLeaderMatch {

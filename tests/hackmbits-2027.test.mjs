@@ -17,7 +17,7 @@ test("[HACKMBITS 2027] Official verified content contains zero invented splits, 
   assert.match(content, /dateLabel:\s*"15–16 January 2027"/);
   assert.match(content, /durationLabel:\s*"13-hour overnight hackathon"/);
   assert.match(content, /prizePoolLabel:\s*"₹15,000"/);
-  assert.match(content, /feePerParticipant:\s*200/);
+  assert.match(content, /feePerTeam:\s*800/);
   assert.match(content, /teamSizeMin:\s*1/);
   assert.match(content, /teamSizeMax:\s*4/);
   assert.match(content, /MBITS, NELLI MATTOM P\.O\., KOTHAMANGALAM, ERNAKULAM/);
@@ -29,21 +29,22 @@ test("[HACKMBITS 2027] Official verified content contains zero invented splits, 
   assert.doesNotMatch(content, /IFSC|SBIN0|HDFC0|ICIC0/i);
 });
 
-test("[HACKMBITS 2027] Fee calculator enforces ₹200 per participant (1..4 clamp)", () => {
+test("[HACKMBITS 2027] Fee calculator enforces flat ₹800 per team", () => {
   const content = fs.readFileSync(
     path.join(REPO_ROOT, "src/lib/hackmbits-content.ts"),
     "utf8"
   );
-  assert.match(content, /Math\.max\(1,\s*Math\.min\(4,\s*Math\.floor\(memberCount\)\)\)/);
-  assert.match(content, /return safeCount \* safeRate;/);
+  assert.match(content, /export function calculateFeePerTeam\(/);
+  assert.match(content, /feePerTeam = HACKMBITS_DEFAULTS\.feePerTeam/);
+  assert.doesNotMatch(content, /safeCount \* safeRate/);
 
   const teamApi = fs.readFileSync(
     path.join(REPO_ROOT, "src/app/api/participant/team/route.ts"),
     "utf8"
   );
   // Server-side calculation — must never trust frontend amount
-  assert.match(teamApi, /resolveConfiguredFeePerParticipant\(settings\)/);
-  assert.match(teamApi, /calculateFeePerTeam\(members\.length,\s*feePerParticipant\)/);
+  assert.match(teamApi, /resolveConfiguredFeePerTeam\(settings\)/);
+  assert.match(teamApi, /calculateFeePerTeam\(members\.length,\s*feePerTeam\)/);
   assert.match(teamApi, /registerTeamAtomic/);
   assert.match(teamApi, /members\.length < 1 \|\| members\.length > 4/);
   assert.doesNotMatch(teamApi, /parsed\.data\.amount_due|body\.amount_due/);

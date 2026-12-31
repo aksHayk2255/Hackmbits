@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDataLayer } from "@/lib/data";
+import {
+  calculateFeePerTeam,
+  resolveConfiguredFeePerTeam,
+} from "@/lib/hackmbits-content";
 import { getCustomPaymentQrDataUrl } from "@/lib/payment-qr-store";
 import { buildUpiUri, generateQrDataUrl, isPlaceholderOrEmpty } from "@/lib/qr";
-import { getActivePaymentConfig } from "@/lib/repositories";
+import { getActivePaymentConfig, getSettingsMap } from "@/lib/repositories";
 import { checkRateLimit, getClientIp } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
@@ -32,26 +36,38 @@ export async function GET(
     return NextResponse.json({ error: "Registration not found." }, { status: 404 });
   }
 
-  const [config, uploadedQr] = await Promise.all([
+  const [config, uploadedQr, settings] = await Promise.all([
     getActivePaymentConfig(reg.event_id),
     getCustomPaymentQrDataUrl(),
+    getSettingsMap(),
   ]);
 
-  let qrDataUrl = uploadedQr;
-  let upiUri = "";
-  if (config) {
-    upiUri = buildUpiUri({
-      upiId: config.upi_id,
-      payeeName: config.upi_payee_name || "IEDC MBITS",
-      amount: reg.amount_due,
-      note: reg.registration_code,
-    });
-    if (!qrDataUrl && !isPlaceholderOrEmpty(config.upi_id)) {
-      qrDataUrl = await generateQrDataUrl(upiUri);
-    }
-  }
+  const feePerTeam = resolveConfiguredFeePerTeam(settings);
+  const memberCount = Number(reg.member_count || 0);
+  // Always apply flat server-side team registration fee (never trusts browser amount)
+  const authoritativeAmount = calculateFeePerTeam(memberCount, feePerTeam);
 
-  // Return ONLY Google Pay / UPI info needed by participants (zero bank/internal fields).
+  const upiId =
+    config?.upi_id && !isPlaceholderOrEmpty(config.upi_id) ? config.upi_id : "";
+  const payeeName =
+    config?.upi_payee_name && !isPlaceholderOrEmpty(config.upi_payee_name)
+      ? config.upi_payee_name
+      : "IEDC MBITS";
+
+  const upiUri = upiId
+    ? buildUpiUri({
+        upiId,
+        payeeName,
+        amount: authoritativeAmount,
+        note: reg.registration_code,
+      })
+    : "";
+
+  // Always generate dynamic amount-locked QR from upi://pay URI when UPI ID is configured.
+  // Fall back to static uploaded QR only when no UPI ID is configured.
+  const generatedQr = upiUri ? await generateQrDataUrl(upiUri) : "";
+  const qrDataUrl = generatedQr || uploadedQr;
+
   return NextResponse.json({
     registration: {
       registration_code: reg.registration_code,
@@ -60,24 +76,20 @@ export async function GET(
       event_title: reg.event_title,
       event_slug: reg.event_slug,
       status: reg.status,
-      amount_due: reg.amount_due,
+      member_count: memberCount,
+      fee_per_team: feePerTeam,
+      amount_due: authoritativeAmount,
       registration_fee_label: reg.registration_fee_label,
-      payment_required: Boolean(reg.payment_required),
+      payment_required: authoritativeAmount > 0 || Boolean(reg.payment_required),
       is_sample: Boolean(reg.is_sample),
     },
     paymentConfig:
-      config || uploadedQr
+      upiId || uploadedQr
         ? {
-            upi_id:
-              config?.upi_id && !isPlaceholderOrEmpty(config.upi_id)
-                ? config.upi_id
-                : "",
-            upi_payee_name:
-              config?.upi_payee_name && !isPlaceholderOrEmpty(config.upi_payee_name)
-                ? config.upi_payee_name
-                : "IEDC MBITS",
-            uses_placeholder_upi: !config || isPlaceholderOrEmpty(config.upi_id),
-            qr_source: uploadedQr ? "uploaded" : qrDataUrl ? "generated" : "none",
+            upi_id: upiId,
+            upi_payee_name: payeeName,
+            uses_placeholder_upi: !upiId && !uploadedQr,
+            qr_source: generatedQr ? "generated" : uploadedQr ? "uploaded" : "none",
             upi_uri: upiUri,
             qr_data_url: qrDataUrl,
           }

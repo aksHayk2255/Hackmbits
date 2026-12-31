@@ -1,6 +1,6 @@
 /**
  * Idempotently configures the live Supabase database with the verified
- * HACKMBITS 2027 event identity, schedule, rules, FAQs, and ₹200/participant fee.
+ * HACKMBITS 2027 event identity, schedule, rules, FAQs, and ₹800/team fee.
  *
  * STRICT SAFETY:
  *   - Never prints URLs, API keys, or secrets.
@@ -74,7 +74,7 @@ const OFFICIAL_SETTINGS = [
   { key: "event_venue", value: "MBITS, Kothamangalam", category: "event", label: "Event Venue" },
   {
     key: "registration_fee",
-    value: "₹200 per participant",
+    value: "₹800 per team",
     category: "event",
     label: "Registration Fee Label",
   },
@@ -141,7 +141,7 @@ const OFFICIAL_FAQS = [
   },
   {
     question: "What is the registration fee?",
-    answer: "The registration fee is ₹200 per participant: ₹200 for 1 member, ₹400 for 2, ₹600 for 3, and ₹800 for 4. Fees are calculated automatically and verified server-side.",
+    answer: "The registration fee is a flat ₹800 per team (1 to 4 members), regardless of team size.",
   },
   {
     question: "What should participants bring?",
@@ -193,8 +193,8 @@ async function run() {
     team_size_min: 1,
     team_size_max: 4,
     team_size_label: "1–4 participants",
-    registration_fee: 200,
-    registration_fee_label: "₹200 per participant",
+    registration_fee: 800,
+    registration_fee_label: "₹800 per team",
     registration_open: true,
     is_featured: true,
     rules: OFFICIAL_RULES,

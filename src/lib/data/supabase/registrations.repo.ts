@@ -119,18 +119,29 @@ export function createSupabaseRegistrationsRepository(
       const { data, error } = await client
         .from("registrations")
         .select(
-          "id, registration_code, event_id, status, amount_due, payment_required, is_sample, created_at, teams(name, team_code, events(title, slug, registration_fee_label))"
+          "id, registration_code, event_id, team_id, status, amount_due, payment_required, is_sample, created_at, teams(name, team_code, events(title, slug, registration_fee_label))"
         )
         .eq("registration_code", code.trim().toUpperCase())
         .maybeSingle();
 
       if (error) throwMappedSupabaseError("registrations.findPaymentInfoByCode", error);
       if (!data) return null;
-      const r = data as unknown as JoinedRegistration;
+      const r = data as unknown as JoinedRegistration & { team_id?: string };
+      let memberCount = 0;
+      if (r.team_id) {
+        const { count, error: pErr } = await client
+          .from("participants")
+          .select("id", { count: "exact", head: true })
+          .eq("team_id", r.team_id);
+        if (pErr) throwMappedSupabaseError("registrations.findPaymentInfoByCode.members", pErr);
+        memberCount = count || 0;
+      }
       return {
         id: r.id,
         registration_code: r.registration_code,
         event_id: r.event_id,
+        team_id: r.team_id,
+        member_count: memberCount,
         status: r.status,
         amount_due: Number(r.amount_due),
         payment_required: r.payment_required ? 1 : 0,

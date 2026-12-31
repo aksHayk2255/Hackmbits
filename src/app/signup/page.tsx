@@ -64,7 +64,7 @@ export default function ParticipantSignupPage() {
               Create Team Leader Account
             </h1>
             <p className="mt-1 text-xs text-slate-400">
-              Only the team leader needs an account. You will add up to 3 teammates inside your dashboard (₹200/participant).
+              Only the team leader needs an account. You will add up to 3 teammates inside your dashboard (₹800 per team).
             </p>
           </div>
 

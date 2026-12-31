@@ -34,7 +34,7 @@ interface DashboardPayload {
     dateLabel: string;
     venue: string;
     eventStartIso: string;
-    feePerParticipant: number;
+    feePerTeam: number;
     teamSizeMin: number;
     teamSizeMax: number;
     registrationOpen: boolean;
@@ -303,7 +303,7 @@ export function ParticipantDashboardClient() {
       setEditingTeam(false);
       setToast({
         type: "ok",
-        text: `Team updated. Total fee recalculated: ₹${json.amount_due} (${json.member_count} participant${json.member_count > 1 ? "s" : ""}).`,
+        text: `Team updated. Total registration fee: ₹${json.amount_due} (${json.member_count} participant${json.member_count > 1 ? "s" : ""}).`,
       });
       await load();
     } catch {
@@ -383,9 +383,9 @@ export function ParticipantDashboardClient() {
     );
   }
 
-  const feeRate = data.config.feePerParticipant;
+  const feePerTeam = data.config.feePerTeam ?? 800;
   const totalDraftCount = 1 + extras.length;
-  const calculatedDraftFee = totalDraftCount * feeRate;
+  const calculatedDraftFee = feePerTeam;
   const statusInfo = deriveStatusLabel(data);
   const latestSub = data.submissions[0] ?? null;
   const latestPaymentStatus = latestSub?.verification_status ?? null;
@@ -527,7 +527,7 @@ export function ParticipantDashboardClient() {
           <div className="font-display text-2xl font-extrabold text-white">
             ₹{calculatedDraftFee}{" "}
             <span className="font-code text-xs font-normal text-slate-400">
-              ({totalDraftCount} × ₹{feeRate})
+              (flat per team · {totalDraftCount} member{totalDraftCount > 1 ? "s" : ""})
             </span>
           </div>
         </div>
@@ -668,7 +668,7 @@ export function ParticipantDashboardClient() {
                 <div className="rounded-2xl border border-[#00E5FF]/15 bg-[#04122E]/60 p-5">
                   <div className="text-xs font-medium text-slate-400">Total Registration Fee</div>
                   <div className="mt-2 font-display text-2xl font-extrabold text-white">
-                    {data.registration ? `₹${data.registration.amount_due}` : `₹${feeRate}`}
+                    {data.registration ? `₹${data.registration.amount_due}` : `₹${feePerTeam}`}
                   </div>
                 </div>
                 <div className="rounded-2xl border border-[#00E5FF]/15 bg-[#04122E]/60 p-5">
@@ -860,7 +860,7 @@ export function ParticipantDashboardClient() {
                             </div>
                           </div>
                           <span className="font-code text-[11px] text-slate-400">
-                            {data.members.length} × ₹{feeRate}
+                            Flat per team
                           </span>
                         </div>
 
@@ -873,7 +873,9 @@ export function ParticipantDashboardClient() {
                               className="h-44 w-44 object-contain"
                             />
                             <div className="mt-2 text-[11px] font-medium text-slate-600">
-                              {data.paymentConfig.qr_source === "uploaded"
+                              {data.paymentConfig.qr_source === "generated"
+                                ? `Dynamic UPI QR · ₹${data.registration.amount_due}`
+                                : data.paymentConfig.qr_source === "uploaded"
                                 ? "Official Google Pay QR"
                                 : "Scan with Google Pay or any UPI app"}
                             </div>

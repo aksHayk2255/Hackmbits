@@ -173,7 +173,7 @@ export default async function AdminOverviewPage() {
             {
               label: "Verified Revenue",
               value: `₹${verifiedRevenue}`,
-              meta: "₹200 per participant",
+              meta: "₹800 per team",
               icon: IndianRupee,
               href: "/admin/payments",
               accent: "text-emerald-300 bg-emerald-500/10 border-emerald-400/20",

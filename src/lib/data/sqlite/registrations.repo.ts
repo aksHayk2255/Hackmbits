@@ -68,10 +68,11 @@ export const sqliteRegistrationsRepository: RegistrationsRepository = {
     const row = db
       .prepare(`
         SELECT
-          r.id, r.registration_code, r.event_id, r.status, r.amount_due, r.payment_required,
+          r.id, r.registration_code, r.event_id, r.team_id, r.status, r.amount_due, r.payment_required,
           r.is_sample, r.created_at,
           e.title AS event_title, e.slug AS event_slug, e.registration_fee_label,
-          t.name AS team_name, t.team_code
+          t.name AS team_name, t.team_code,
+          (SELECT COUNT(*) FROM participants p WHERE p.team_id = r.team_id) AS member_count
         FROM registrations r
         JOIN events e ON e.id = r.event_id
         JOIN teams t ON t.id = r.team_id

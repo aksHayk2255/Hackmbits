@@ -20,7 +20,7 @@ export const HACKMBITS_DEFAULTS = {
   prizePoolLabel: "₹15,000",
   teamSizeMin: 1,
   teamSizeMax: 4,
-  feePerParticipant: 200,
+  feePerTeam: 800,
   registrationOpens: "5 January 2027",
   registrationCloses: "13 January 2027",
   reportingTime: "5:30 PM – 6:30 PM",
@@ -37,25 +37,23 @@ export const HACKMBITS_DEFAULTS = {
 };
 
 export function calculateFeePerTeam(
-  memberCount: number,
-  feePerParticipant = HACKMBITS_DEFAULTS.feePerParticipant
+  _memberCount?: number,
+  feePerTeam = HACKMBITS_DEFAULTS.feePerTeam
 ): number {
-  const safeCount = Math.max(1, Math.min(4, Math.floor(memberCount)));
-  const safeRate = Math.max(0, Number.isFinite(feePerParticipant) ? feePerParticipant : 200);
-  return safeCount * safeRate;
+  return Math.max(0, Number.isFinite(feePerTeam) ? feePerTeam : HACKMBITS_DEFAULTS.feePerTeam);
 }
 
-export function resolveConfiguredFeePerParticipant(
+export function resolveConfiguredFeePerTeam(
   settings: Record<string, string>
 ): number {
-  const raw = settings.fee_per_participant || settings.registration_fee || "";
+  const raw = settings.registration_fee || settings.fee_per_team || "";
   const cleaned = raw.replace(/,/g, "").trim();
   const m = cleaned.match(/(\d+(?:\.\d{1,2})?)/);
-  if (!m) return HACKMBITS_DEFAULTS.feePerParticipant;
+  if (!m) return HACKMBITS_DEFAULTS.feePerTeam;
   const n = Number(m[1]);
   return Number.isFinite(n) && n >= 0 && n <= 100_000
     ? n
-    : HACKMBITS_DEFAULTS.feePerParticipant;
+    : HACKMBITS_DEFAULTS.feePerTeam;
 }
 
 export const WHY_PARTICIPATE_ITEMS = [
@@ -126,7 +124,7 @@ export const OFFICIAL_FAQS = [
   },
   {
     q: "What is the registration fee?",
-    a: "The registration fee is ₹200 per participant: ₹200 for 1 member, ₹400 for 2, ₹600 for 3, and ₹800 for 4. Fees are calculated automatically and verified server-side.",
+    a: "The registration fee is a flat ₹800 per team (1 to 4 members), regardless of team size.",
   },
   {
     q: "What should participants bring?",

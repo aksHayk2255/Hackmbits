@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { getDataLayer } from "@/lib/data";
 import {
+  calculateFeePerTeam,
   HACKMBITS_DEFAULTS,
-  resolveConfiguredFeePerParticipant,
+  resolveConfiguredFeePerTeam,
 } from "@/lib/hackmbits-content";
 import { getCurrentParticipant } from "@/lib/participant-auth";
 import { getCustomPaymentQrDataUrl } from "@/lib/payment-qr-store";
@@ -31,7 +32,7 @@ export async function GET() {
     repo.participantAuth.findTeamByLeaderAccount(user.id, user.email),
   ]);
 
-  const feePerParticipant = resolveConfiguredFeePerParticipant(settings);
+  const feePerTeam = resolveConfiguredFeePerTeam(settings);
   const openEvent =
     events.find((e) => e.registration_open && e.status === "published") || events[0] || null;
 
@@ -39,6 +40,7 @@ export async function GET() {
   let members: Array<Record<string, unknown>> = [];
   let submissions: Array<Record<string, unknown>> = [];
   let paymentConfig: Record<string, unknown> | null = null;
+  let authoritativeAmountDue = teamSummary?.amount_due ?? 0;
 
   if (teamSummary) {
     const [teamRec, memberList, subList, cfg, uploadedQr] = await Promise.all([
@@ -48,6 +50,8 @@ export async function GET() {
       getActivePaymentConfig(teamSummary.event_id),
       getCustomPaymentQrDataUrl(),
     ]);
+
+    authoritativeAmountDue = calculateFeePerTeam(memberList.length, feePerTeam);
 
     team = teamRec
       ? {
@@ -74,7 +78,6 @@ export async function GET() {
     submissions = subList as unknown as Array<Record<string, unknown>>;
 
     if (cfg || uploadedQr) {
-      const serverFee = memberList.length * feePerParticipant;
       const payeeName =
         cfg?.upi_payee_name && !isPlaceholderOrEmpty(cfg.upi_payee_name)
           ? cfg.upi_payee_name
@@ -85,17 +88,19 @@ export async function GET() {
         ? buildUpiUri({
             upiId,
             payeeName,
-            amount: teamSummary.amount_due > 0 ? teamSummary.amount_due : serverFee,
+            amount: authoritativeAmountDue,
             note: teamSummary.registration_code,
           })
         : "";
-      const qrDataUrl =
-        uploadedQr || (upiUri ? await generateQrDataUrl(upiUri) : "");
+      // Always generate dynamic amount-locked QR when a UPI ID is configured.
+      // Fall back to an uploaded static QR only if no UPI ID is configured.
+      const generatedQr = upiUri ? await generateQrDataUrl(upiUri) : "";
+      const qrDataUrl = generatedQr || uploadedQr;
       paymentConfig = {
         upi_id: upiId,
         upi_payee_name: payeeName,
         uses_placeholder_upi: !upiId && !uploadedQr,
-        qr_source: uploadedQr ? "uploaded" : qrDataUrl ? "generated" : "none",
+        qr_source: generatedQr ? "generated" : uploadedQr ? "uploaded" : "none",
         upi_uri: upiUri,
         qr_data_url: qrDataUrl,
       };
@@ -118,7 +123,7 @@ export async function GET() {
         dateLabel: settings.event_date || HACKMBITS_DEFAULTS.dateLabel,
         venue: settings.event_venue || HACKMBITS_DEFAULTS.institutionShort,
         eventStartIso: HACKMBITS_DEFAULTS.eventStartIso,
-        feePerParticipant,
+        feePerTeam,
         teamSizeMin: HACKMBITS_DEFAULTS.teamSizeMin,
         teamSizeMax: HACKMBITS_DEFAULTS.teamSizeMax,
         registrationOpen:
@@ -133,8 +138,8 @@ export async function GET() {
             status: teamSummary.status,
             review_status: teamSummary.review_status,
             review_reason: teamSummary.review_reason,
-            amount_due: teamSummary.amount_due,
-            payment_required: Boolean(teamSummary.payment_required),
+            amount_due: authoritativeAmountDue,
+            payment_required: authoritativeAmountDue > 0 || Boolean(teamSummary.payment_required),
           }
         : null,
       team,

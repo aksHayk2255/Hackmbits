@@ -20,6 +20,8 @@ interface PaymentInfoResponse {
     event_title: string;
     event_slug: string;
     status: string;
+    member_count?: number;
+    fee_per_team?: number;
     amount_due: number;
     registration_fee_label: string;
     payment_required: boolean;
@@ -221,7 +223,13 @@ export function PaymentSubmitClient({
               <br />
               Code: <code className="font-mono font-bold text-slate-900">{info.registration.registration_code}</code>
               <br />
-              Registration Fee: <span className="font-medium text-slate-800">₹200 per participant</span>
+              Registration Fee: <span className="font-medium text-slate-800">₹{info.registration.fee_per_team ?? info.registration.amount_due ?? 800} per team</span>
+              {typeof info.registration.member_count === "number" && info.registration.member_count > 0 && (
+                <>
+                  <br />
+                  Members: <span className="font-medium text-slate-800">{info.registration.member_count} participant{info.registration.member_count > 1 ? "s" : ""}</span>
+                </>
+              )}
             </div>
 
             {cfg?.qr_data_url && (
@@ -233,7 +241,9 @@ export function PaymentSubmitClient({
                   className="mx-auto h-44 w-44 rounded-lg border border-white bg-white p-1 object-contain"
                 />
                 <p className="mt-2 text-[11px] font-medium text-slate-500">
-                  {cfg.qr_source === "uploaded"
+                  {cfg.qr_source === "generated"
+                    ? `Dynamic UPI QR · ₹${info.registration.amount_due}`
+                    : cfg.qr_source === "uploaded"
                     ? "Official Google Pay QR"
                     : "Scan with Google Pay or any UPI app"}
                 </p>

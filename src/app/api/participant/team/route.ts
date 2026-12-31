@@ -7,7 +7,7 @@ import { env } from "@/lib/env";
 import {
   calculateFeePerTeam,
   HACKMBITS_DEFAULTS,
-  resolveConfiguredFeePerParticipant,
+  resolveConfiguredFeePerTeam,
 } from "@/lib/hackmbits-content";
 import { getCurrentParticipant } from "@/lib/participant-auth";
 import { getPublishedEvents, getSettingsMap } from "@/lib/repositories";
@@ -132,9 +132,9 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // STRICT SERVER-SIDE FEE CALCULATION (never trusts frontend total amount!)
-  const feePerParticipant = resolveConfiguredFeePerParticipant(settings);
-  const amountDue = calculateFeePerTeam(members.length, feePerParticipant);
+  // STRICT SERVER-SIDE FLAT TEAM FEE (never trusts frontend total amount!)
+  const feePerTeam = resolveConfiguredFeePerTeam(settings);
+  const amountDue = calculateFeePerTeam(members.length, feePerTeam);
 
   try {
     // Call registerTeamAtomic (creates team, participants, registration with review_status='pending')
@@ -151,7 +151,7 @@ export async function POST(req: NextRequest) {
       members,
     });
 
-    // Ensure amount_due & payment_required strictly match server-calculated per-participant fee
+    // Ensure amount_due & payment_required strictly match server-calculated flat team fee
     // (PostgreSQL register_team_atomic uses event.registration_fee unless synced)
     if (repo.provider === "supabase" && result.amount_due !== amountDue) {
       const { getSupabaseAdminClient } = await import("@/lib/supabase/admin");
@@ -191,7 +191,7 @@ export async function POST(req: NextRequest) {
         registration_code: result.registration_code,
         team_code: result.team_code,
         member_count: members.length,
-        fee_per_participant: feePerParticipant,
+        fee_per_team: feePerTeam,
         amount_due: amountDue,
         review_status: "pending",
       },
@@ -294,8 +294,8 @@ export async function PUT(req: NextRequest) {
   }
 
   const settings = await getSettingsMap();
-  const feePerParticipant = resolveConfiguredFeePerParticipant(settings);
-  const amountDue = calculateFeePerTeam(members.length, feePerParticipant);
+  const feePerTeam = resolveConfiguredFeePerTeam(settings);
+  const amountDue = calculateFeePerTeam(members.length, feePerTeam);
 
   try {
     if (repo.provider === "supabase") {
@@ -395,7 +395,7 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({
       ok: true,
       member_count: members.length,
-      fee_per_participant: feePerParticipant,
+      fee_per_team: feePerTeam,
       amount_due: amountDue,
     });
   } catch (err) {
