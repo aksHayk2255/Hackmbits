@@ -12,6 +12,7 @@ import { createSupabaseAdminUsersRepository } from "./admin-users.repo";
 import { createSupabaseAuditLogsRepository } from "./audit-logs.repo";
 import { createSupabaseSiteSettingsRepository } from "./site-settings.repo";
 import { createSupabaseSystemRepository } from "./system.repo";
+import { createSupabaseParticipantAuthRepository } from "./participant-auth.repo";
 
 /**
  * Builds a complete Supabase DataLayer backed by a provided SupabaseClient
@@ -34,6 +35,7 @@ export function createSupabaseDataLayer(
     auditLogs: createSupabaseAuditLogsRepository(getClient),
     siteSettings: createSupabaseSiteSettingsRepository(getClient),
     system: createSupabaseSystemRepository(getClient),
+    participantAuth: createSupabaseParticipantAuthRepository(getClient),
   };
 }
 

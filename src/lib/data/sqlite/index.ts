@@ -10,6 +10,7 @@ import { sqliteAdminUsersRepository } from "./admin-users.repo";
 import { sqliteAuditLogsRepository } from "./audit-logs.repo";
 import { sqliteSiteSettingsRepository } from "./site-settings.repo";
 import { sqliteSystemRepository } from "./system.repo";
+import { sqliteParticipantAuthRepository } from "./participant-auth.repo";
 
 export const sqliteDataLayer: DataLayer = {
   provider: "sqlite",
@@ -24,4 +25,5 @@ export const sqliteDataLayer: DataLayer = {
   auditLogs: sqliteAuditLogsRepository,
   siteSettings: sqliteSiteSettingsRepository,
   system: sqliteSystemRepository,
+  participantAuth: sqliteParticipantAuthRepository,
 };

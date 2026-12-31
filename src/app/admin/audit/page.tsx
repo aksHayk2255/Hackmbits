@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { AdminShell } from "@/components/AdminShell";
 import { getCurrentAdmin } from "@/lib/auth";
 import { getDataLayer } from "@/lib/data";
@@ -16,13 +18,25 @@ export default async function AdminAuditPage() {
     <AdminShell admin={admin}>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Audit Logs</h1>
-          <p className="text-sm text-slate-600">
+          <Link
+            href="/admin/settings"
+            className="mb-2 inline-flex items-center gap-1 text-xs font-medium text-slate-400 transition hover:text-[#00E5FF]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back to Settings
+          </Link>
+          <div className="font-code text-[11px] uppercase tracking-[0.2em] text-[#00E5FF]">
+            HACKMBITS 2027 · Security Trail
+          </div>
+          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-white">
+            Audit Logs
+          </h1>
+          <p className="mt-1 text-sm text-slate-400">
             Chronological record of admin sign-ins, settings updates, event edits, and payment reviews.
           </p>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+        <div className="overflow-hidden rounded-2xl border border-[#00E5FF]/20 bg-white text-slate-900 shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase text-slate-500">

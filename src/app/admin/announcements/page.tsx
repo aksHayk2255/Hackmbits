@@ -14,12 +14,19 @@ export default async function AdminAnnouncementsPage() {
     <AdminShell admin={admin}>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Announcements</h1>
-          <p className="text-sm text-slate-600">
-            Publish updates, pinned notices, and alerts displayed across the public portal.
+          <div className="font-code text-[11px] uppercase tracking-[0.2em] text-[#00E5FF]">
+            HACKMBITS 2027 · Broadcasts
+          </div>
+          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-white">
+            Announcements
+          </h1>
+          <p className="mt-1 text-sm text-slate-400">
+            Publish updates, pinned notices, and alerts shown in the participant dashboard and public portal.
           </p>
         </div>
-        <AdminAnnouncementsClient />
+        <div className="rounded-2xl bg-slate-50 p-4 text-slate-900 ring-1 ring-[#00E5FF]/20 sm:p-5">
+          <AdminAnnouncementsClient />
+        </div>
       </div>
     </AdminShell>
   );

@@ -54,20 +54,46 @@ export function createSupabasePaymentsRepository(
       const teamIds = Array.from(
         new Set(rows.map((r) => r.registrations?.team_id).filter(Boolean) as string[])
       );
-      const leaderByTeam = new Map<string, { full_name: string; email: string }>();
+      const membersByTeam = new Map<
+        string,
+        Array<{
+          id: string;
+          full_name: string;
+          email: string;
+          phone: string;
+          institution: string;
+          department: string;
+          role: "leader" | "member";
+        }>
+      >();
       if (teamIds.length > 0) {
-        const { data: leaders, error: lErr } = await client
+        const { data: parts, error: lErr } = await client
           .from("participants")
-          .select("team_id, full_name, email")
+          .select("id, team_id, full_name, email, phone, institution, department, role")
           .in("team_id", teamIds)
-          .eq("role", "leader");
-        if (lErr) throwMappedSupabaseError("payments.listLeaders", lErr);
-        for (const l of (leaders || []) as Array<{
+          .order("role", { ascending: true });
+        if (lErr) throwMappedSupabaseError("payments.listMembers", lErr);
+        for (const p of (parts || []) as Array<{
+          id: string;
           team_id: string;
           full_name: string;
           email: string;
+          phone: string;
+          institution: string;
+          department: string;
+          role: "leader" | "member";
         }>) {
-          leaderByTeam.set(l.team_id, { full_name: l.full_name, email: l.email });
+          const list = membersByTeam.get(p.team_id) || [];
+          list.push({
+            id: p.id,
+            full_name: p.full_name,
+            email: p.email,
+            phone: p.phone || "",
+            institution: p.institution || "",
+            department: p.department || "",
+            role: p.role,
+          });
+          membersByTeam.set(p.team_id, list);
         }
       }
 
@@ -80,7 +106,8 @@ export function createSupabasePaymentsRepository(
 
       return rows.map((row) => {
         const teamId = row.registrations?.team_id || "";
-        const leader = leaderByTeam.get(teamId);
+        const members = membersByTeam.get(teamId) || [];
+        const leader = members.find((m) => m.role === "leader") || members[0];
         const ocrFlags = Array.isArray(row.ocr_flags) ? row.ocr_flags : [];
         return {
           id: row.id,
@@ -94,6 +121,9 @@ export function createSupabasePaymentsRepository(
           team_code: row.registrations?.teams?.team_code || "",
           leader_email: leader?.email ?? null,
           leader_name: leader?.full_name ?? null,
+          leader_phone: leader?.phone ?? null,
+          member_count: members.length,
+          members,
           reviewer_name: row.admin_profiles?.full_name ?? null,
           method: row.method,
           transaction_ref: row.transaction_ref,
@@ -185,7 +215,9 @@ export function createSupabasePaymentsRepository(
         verification_status:
           row.verification_status as PublicSubmissionSummary["verification_status"],
         rejection_reason:
-          row.verification_status === "rejected" ? String(row.admin_notes || "") : "",
+          row.verification_status === "rejected" || row.verification_status === "flagged"
+            ? String(row.admin_notes || "")
+            : "",
         created_at: String(row.created_at),
         reviewed_at: (row.reviewed_at as string | null) ?? null,
       }));

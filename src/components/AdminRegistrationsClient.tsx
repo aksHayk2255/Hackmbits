@@ -165,6 +165,9 @@ export function AdminRegistrationsClient({
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [reviewFilter, setReviewFilter] = useState<"all" | ReviewStatus>("all");
+  const [paymentFilter, setPaymentFilter] = useState<
+    "all" | "pending" | "approved" | "rejected" | "flagged"
+  >("all");
   const [selectedId, setSelectedId] = useState<string | number | null>(null);
   const [confirmingDecline, setConfirmingDecline] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -217,9 +220,20 @@ export function AdminRegistrationsClient({
     };
   }, [load, submitting, confirmingDecline, confirmingDelete]);
 
+  const filteredRows = useMemo(() => {
+    if (paymentFilter === "all") return rows;
+    return rows.filter((r) => {
+      const st = (r.latest_payment_status || r.status || "").toLowerCase();
+      if (paymentFilter === "approved") return st === "approved" || st === "verified";
+      if (paymentFilter === "rejected") return st === "rejected";
+      if (paymentFilter === "flagged") return st === "flagged";
+      return st === "pending" || st === "pending_payment" || st === "payment_submitted" || !st;
+    });
+  }, [rows, paymentFilter]);
+
   const selected = useMemo(
-    () => rows.find((r) => String(r.id) === String(selectedId)) ?? null,
-    [rows, selectedId]
+    () => filteredRows.find((r) => String(r.id) === String(selectedId)) ?? rows.find((r) => String(r.id) === String(selectedId)) ?? null,
+    [filteredRows, rows, selectedId]
   );
 
   const schemaMissing = rows.some((r) => r.review_schema_ready === false);
@@ -332,31 +346,49 @@ export function AdminRegistrationsClient({
           />
         </div>
 
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by registration status">
-          {(
-            [
-              ["all", "All"],
-              ["pending", "Pending review"],
-              ["approved", "Approved"],
-              ["declined", "Declined"],
-            ] as const
-          ).map(([val, label]) => {
-            const active = reviewFilter === val;
-            return (
-              <button
-                key={val}
-                type="button"
-                onClick={() => setReviewFilter(val)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-indigo-500/20 ${
-                  active
-                    ? "bg-indigo-600 text-white"
-                    : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                }`}
-              >
-                {label}
-              </button>
-            );
-          })}
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by registration status">
+            {(
+              [
+                ["all", "All"],
+                ["pending", "Pending review"],
+                ["approved", "Approved"],
+                ["declined", "Declined"],
+              ] as const
+            ).map(([val, label]) => {
+              const active = reviewFilter === val;
+              return (
+                <button
+                  key={val}
+                  type="button"
+                  onClick={() => setReviewFilter(val)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-indigo-500/20 ${
+                    active
+                      ? "bg-indigo-600 text-white"
+                      : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+          <select
+            aria-label="Filter by payment status"
+            value={paymentFilter}
+            onChange={(e) =>
+              setPaymentFilter(
+                e.target.value as "all" | "pending" | "approved" | "rejected" | "flagged"
+              )
+            }
+            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          >
+            <option value="all">Payment: All</option>
+            <option value="pending">Payment: Pending</option>
+            <option value="approved">Payment: Verified</option>
+            <option value="flagged">Payment: Flagged</option>
+            <option value="rejected">Payment: Rejected</option>
+          </select>
         </div>
       </div>
 
@@ -366,7 +398,7 @@ export function AdminRegistrationsClient({
           <Loader2 className="mr-2 h-4 w-4 animate-spin text-indigo-600" />
           Loading registrations...
         </div>
-      ) : rows.length === 0 ? (
+      ) : filteredRows.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center text-sm text-slate-500">
           No registrations match your search or status filter.
         </div>
@@ -391,7 +423,7 @@ export function AdminRegistrationsClient({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {rows.map((r) => (
+                  {filteredRows.map((r) => (
                     <tr
                       key={String(r.id)}
                       onClick={() => {
@@ -442,7 +474,7 @@ export function AdminRegistrationsClient({
 
           {/* Mobile / Tablet Cards */}
           <div className="grid gap-3 lg:hidden">
-            {rows.map((r) => (
+            {filteredRows.map((r) => (
               <button
                 key={String(r.id)}
                 type="button"

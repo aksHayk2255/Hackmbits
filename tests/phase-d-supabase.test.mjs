@@ -75,6 +75,7 @@ test("[Static Contract] All 11 Supabase repository modules exist alongside SQLit
     "events.repo.ts",
     "helpers.ts",
     "index.ts",
+    "participant-auth.repo.ts",
     "participants.repo.ts",
     "payment-configs.repo.ts",
     "payments.repo.ts",

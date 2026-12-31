@@ -5,25 +5,37 @@ import { getCurrentAdmin } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminPaymentsPage() {
+export default async function AdminPaymentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
   const admin = await getCurrentAdmin();
   if (!admin) redirect("/admin/login");
+  const { tab } = await searchParams;
+  const initialTab = tab === "config" ? "config" : "queue";
 
   return (
     <AdminShell admin={admin}>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Payment Verification & OCR
+          <div className="font-code text-[11px] uppercase tracking-[0.2em] text-[#00E5FF]">
+            HACKMBITS 2027 · Manual UPI Verification
+          </div>
+          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-white">
+            Payment Verification
           </h1>
-          <p className="text-sm text-slate-600">
-            Inspect uploaded receipt screenshots, review OCR match scores and duplicate flags, and manage payment config.
+          <p className="mt-1 text-sm text-slate-400">
+            Visually inspect uploaded Google Pay / UPI payment screenshots, verify team amounts, and approve, reject, or request a re-upload.
           </p>
         </div>
-        <AdminPaymentsClient
-          canReview={["super_admin", "verifier"].includes(admin.role)}
-          canEditConfig={admin.role === "super_admin"}
-        />
+        <div className="rounded-2xl bg-slate-50 p-4 text-slate-900 ring-1 ring-[#00E5FF]/20 sm:p-5">
+          <AdminPaymentsClient
+            canReview={["super_admin", "verifier"].includes(admin.role)}
+            canEditConfig={admin.role === "super_admin"}
+            initialTab={initialTab}
+          />
+        </div>
       </div>
     </AdminShell>
   );

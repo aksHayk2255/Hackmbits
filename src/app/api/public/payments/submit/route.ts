@@ -2,10 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDataLayer } from "@/lib/data";
 import { sendNotificationSafely } from "@/lib/email";
 import { env } from "@/lib/env";
-import { runReceiptOcr } from "@/lib/ocr/engine";
-import { evaluatePaymentMatch } from "@/lib/ocr/matcher";
 import { getActivePaymentConfig, getSettingsMap } from "@/lib/repositories";
-import { checkRateLimit, getClientIp, verifyCsrfOrigin } from "@/lib/security";
+import {
+  checkRateLimit,
+  generateCode,
+  getClientIp,
+  verifyCsrfOrigin,
+} from "@/lib/security";
 import {
   deleteStoredPaymentScreenshot,
   storePaymentScreenshot,
@@ -38,8 +41,8 @@ export async function POST(req: NextRequest) {
   const regCode = String(formData.get("registration_code") || "").trim().toUpperCase();
   const leaderEmail = String(formData.get("leader_email") || "").trim().toLowerCase();
   const methodRaw = String(formData.get("method") || "upi").trim().toLowerCase();
-  const transactionRef = String(formData.get("transaction_ref") || "").trim().slice(0, 80);
-  const amountClaimed = Number(formData.get("amount_claimed") || 0);
+  const rawTransactionRef = String(formData.get("transaction_ref") || "").trim().slice(0, 80);
+  const rawAmountClaimed = Number(formData.get("amount_claimed") || 0);
   const payerName = String(formData.get("payer_name") || "").trim().slice(0, 120);
   const paidAtLabel = String(formData.get("paid_at_label") || "").trim().slice(0, 80);
   const fileEntry = formData.get("screenshot");
@@ -55,18 +58,15 @@ export async function POST(req: NextRequest) {
   }
   const method = methodRaw as PaymentMethod;
 
-  if (transactionRef.length < 4) {
+  if (rawTransactionRef && rawTransactionRef.length < 4) {
     return NextResponse.json(
-      { error: "Enter a valid transaction / UTR reference (at least 4 characters)." },
+      { error: "If provided, transaction reference must be at least 4 characters." },
       { status: 400 }
     );
   }
-  if (!Number.isFinite(amountClaimed) || amountClaimed <= 0 || amountClaimed > 1000000) {
-    return NextResponse.json({ error: "Enter a valid claimed payment amount." }, { status: 400 });
-  }
   if (!(fileEntry instanceof File)) {
     return NextResponse.json(
-      { error: "Please upload a payment confirmation screenshot (PNG, JPEG, or WEBP)." },
+      { error: "Please upload a payment screenshot (PNG, JPG, JPEG, or WEBP)." },
       { status: 400 }
     );
   }
@@ -95,7 +95,7 @@ export async function POST(req: NextRequest) {
 
   if (reg.status === "verified") {
     return NextResponse.json(
-      { error: "This registration has already been verified." },
+      { error: "This payment has already been approved." },
       { status: 409 }
     );
   }
@@ -105,6 +105,38 @@ export async function POST(req: NextRequest) {
       { status: 409 }
     );
   }
+
+  // Prevent duplicate pending uploads while administrator review is already in progress.
+  // Re-uploads are allowed whenever the latest submission is rejected or flagged (re-upload requested).
+  const existingSubs = await repo.payments.listPublicSummaryByRegistration(reg.id);
+  const latestSub = existingSubs[0];
+  if (latestSub && latestSub.verification_status === "pending") {
+    return NextResponse.json(
+      {
+        error:
+          "Your payment screenshot is already awaiting administrator verification. You may upload again only if rejected or re-upload is requested.",
+      },
+      { status: 409 }
+    );
+  }
+
+  // Strict server-side expected amount fallback (never trusts client underpayment)
+  const amountClaimed =
+    reg.amount_due > 0
+      ? reg.amount_due
+      : Number.isFinite(rawAmountClaimed) && rawAmountClaimed > 0
+      ? rawAmountClaimed
+      : 0;
+
+  if (amountClaimed <= 0 || amountClaimed > 1000000) {
+    return NextResponse.json(
+      { error: "No valid payable registration fee is configured for this team." },
+      { status: 400 }
+    );
+  }
+
+  // If participant did not enter a UTR reference, generate a unique non-PII manual reference
+  const transactionRef = rawTransactionRef || generateCode("MAN", 10);
 
   const arrayBuffer = await fileEntry.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
@@ -122,27 +154,23 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const [config, dupRefCount, dupShaCount] = await Promise.all([
+  const [config, dupShaCount] = await Promise.all([
     getActivePaymentConfig(reg.event_id),
-    repo.payments.countDuplicateTransactionRef(transactionRef, reg.id),
     repo.payments.countDuplicateScreenshotHash(stored.sha256, reg.id),
   ]);
 
-  // Run real OCR extraction (never auto-approves payments)
-  const ocrResult = await runReceiptOcr(buffer);
+  if (dupShaCount > 0) {
+    await deleteStoredPaymentScreenshot(stored.storageKey).catch(() => {});
+    return NextResponse.json(
+      {
+        error:
+          "This exact payment screenshot has already been submitted by another registration. Please upload your own payment screenshot.",
+      },
+      { status: 409 }
+    );
+  }
 
-  const match = evaluatePaymentMatch({
-    claimedRef: transactionRef,
-    expectedAmount: reg.amount_due,
-    claimedAmount: amountClaimed,
-    configuredUpiId: config?.upi_id || "",
-    ocrConfidence: ocrResult.confidence,
-    ocrCompleted: ocrResult.status === "completed",
-    parsed: ocrResult.parsed,
-    duplicateRefCount: dupRefCount,
-    duplicateScreenshotCount: dupShaCount,
-  });
-
+  // Purely manual verification: ZERO OCR processing, ZERO automated screenshot analysis.
   try {
     const submissionId = await repo.payments.createSubmissionAndMarkRegistration({
       registration_id: reg.id,
@@ -156,16 +184,16 @@ export async function POST(req: NextRequest) {
       screenshot_mime: stored.mime,
       screenshot_size: stored.size,
       screenshot_sha256: stored.sha256,
-      ocr_status: ocrResult.status,
-      ocr_raw_text: ocrResult.rawText,
-      ocr_extracted_ref: ocrResult.parsed.transactionRef,
-      ocr_extracted_amount: ocrResult.parsed.amount,
-      ocr_extracted_upi: ocrResult.parsed.upiId,
-      ocr_extracted_date: ocrResult.parsed.dateText,
-      ocr_confidence: ocrResult.confidence,
-      ocr_match_score: match.score,
-      ocr_flags: match.flags,
-      verification_status: match.recommendedStatus,
+      ocr_status: "skipped",
+      ocr_raw_text: "",
+      ocr_extracted_ref: "",
+      ocr_extracted_amount: null,
+      ocr_extracted_upi: "",
+      ocr_extracted_date: "",
+      ocr_confidence: 0,
+      ocr_match_score: 0,
+      ocr_flags: [],
+      verification_status: "pending",
     });
 
     const settings = await getSettingsMap().catch(() => ({} as Record<string, string>));
@@ -173,7 +201,7 @@ export async function POST(req: NextRequest) {
       to: leaderEmail,
       template: "payment_submission_received",
       branding: {
-        eventName: settings.event_name || "[EVENT_NAME]",
+        eventName: settings.event_name || "HACKMBITS 2027",
         collegeName: settings.college_name,
         iedcName: settings.iedc_name,
         contactEmail: settings.contact_email,
@@ -193,12 +221,8 @@ export async function POST(req: NextRequest) {
         submission_id: submissionId,
         registration_code: reg.registration_code,
         status: "payment_submitted",
-        ocr_status: ocrResult.status,
-        ocr_extracted_ref: ocrResult.parsed.transactionRef,
-        ocr_extracted_amount: ocrResult.parsed.amount,
-        ocr_match_score: match.score,
-        verification_status: match.recommendedStatus,
-        flags: match.flags,
+        verification_status: "pending",
+        message: "PAYMENT SUBMITTED SUCCESSFULLY. Your payment is awaiting administrator verification.",
       },
       { status: 201 }
     );

@@ -37,9 +37,18 @@ export async function PUT(
     return NextResponse.json({ error: "Invalid verification action." }, { status: 400 });
   }
 
-  if (parsed.data.verification_status === "rejected" && !parsed.data.admin_notes.trim()) {
+  if (
+    (parsed.data.verification_status === "rejected" ||
+      parsed.data.verification_status === "flagged") &&
+    !parsed.data.admin_notes.trim()
+  ) {
     return NextResponse.json(
-      { error: "Please enter a rejection reason so the participant knows what to fix." },
+      {
+        error:
+          parsed.data.verification_status === "flagged"
+            ? "Please enter a reason for requesting a re-upload."
+            : "Please enter a rejection reason so the participant knows what to fix.",
+      },
       { status: 400 }
     );
   }

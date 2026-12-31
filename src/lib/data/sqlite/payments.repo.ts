@@ -24,11 +24,14 @@ export const sqlitePaymentsRepository: PaymentsRepository = {
           r.registration_code,
           r.amount_due AS expected_amount,
           r.status AS registration_status,
+          r.team_id AS _team_id,
           e.title AS event_title,
           t.name AS team_name,
           t.team_code,
           (SELECT p.email FROM participants p WHERE p.team_id = t.id AND p.role = 'leader' LIMIT 1) AS leader_email,
           (SELECT p.full_name FROM participants p WHERE p.team_id = t.id AND p.role = 'leader' LIMIT 1) AS leader_name,
+          (SELECT p.phone FROM participants p WHERE p.team_id = t.id AND p.role = 'leader' LIMIT 1) AS leader_phone,
+          (SELECT COUNT(*) FROM participants p WHERE p.team_id = t.id) AS member_count,
           au.full_name AS reviewer_name
         FROM payment_submissions ps
         JOIN registrations r ON r.id = ps.registration_id
@@ -47,15 +50,37 @@ export const sqlitePaymentsRepository: PaymentsRepository = {
       `)
       .all(...params) as unknown as Array<Record<string, unknown>>;
 
-    return rows.map((row) => ({
-      ...(row as unknown as Omit<
-        AdminPaymentSubmissionView,
-        "is_sample" | "has_screenshot" | "ocr_flags"
-      >),
-      is_sample: Boolean(row.is_sample),
-      has_screenshot: Boolean(row.screenshot_path),
-      ocr_flags: parseOcrFlags(row.ocr_flags_json as string),
-    }));
+    const memberStmt = db.prepare(
+      "SELECT id, full_name, email, phone, institution, department, role FROM participants WHERE team_id = ? ORDER BY CASE role WHEN 'leader' THEN 0 ELSE 1 END, id ASC"
+    );
+
+    return rows.map((row) => {
+      const teamId = row._team_id as number;
+      const members = toPlainArray(
+        memberStmt.all(teamId) as Array<{
+          id: number;
+          full_name: string;
+          email: string;
+          phone: string;
+          institution: string;
+          department: string;
+          role: "leader" | "member";
+        }>
+      );
+      const cleanRow = { ...row };
+      delete cleanRow._team_id;
+      return {
+        ...(cleanRow as unknown as Omit<
+          AdminPaymentSubmissionView,
+          "is_sample" | "has_screenshot" | "ocr_flags"
+        >),
+        member_count: Number(row.member_count || members.length),
+        members,
+        is_sample: Boolean(row.is_sample),
+        has_screenshot: Boolean(row.screenshot_path),
+        ocr_flags: parseOcrFlags(row.ocr_flags_json as string),
+      };
+    });
   },
 
   async listPendingQueueSummary(limit = 6): Promise<Array<Record<string, unknown>>> {
@@ -87,7 +112,7 @@ export const sqlitePaymentsRepository: PaymentsRepository = {
         .prepare(`
           SELECT id, method, transaction_ref, amount_claimed, paid_at_label, ocr_status,
                  ocr_match_score, verification_status,
-                 CASE WHEN verification_status = 'rejected' THEN admin_notes ELSE '' END AS rejection_reason,
+                 CASE WHEN verification_status IN ('rejected', 'flagged') THEN admin_notes ELSE '' END AS rejection_reason,
                  created_at, reviewed_at
           FROM payment_submissions
           WHERE registration_id = ?

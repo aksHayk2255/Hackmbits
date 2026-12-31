@@ -99,7 +99,7 @@ export function AdminUsersClient({ currentAdminId }: { currentAdminId: EntityId 
             onChange={(e) => setRole(e.target.value as "super_admin" | "organizer" | "verifier")}
             className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
           >
-            <option value="verifier">Verifier (Payments & OCR)</option>
+            <option value="verifier">Verifier (Manual Payment Review)</option>
             <option value="organizer">Organizer (Events & Registrations)</option>
             <option value="super_admin">Super Admin (Full Access)</option>
           </select>

@@ -134,7 +134,7 @@ export function AdminDevDataClient() {
           <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950">
             Active payment configuration is still flagged as <strong>Dummy / Development</strong>. Update it in{" "}
             <Link href="/admin/payments" className="font-semibold underline">
-              Payments & OCR → Payment Configuration
+              Payments → Payment Configuration
             </Link>
             .
           </div>

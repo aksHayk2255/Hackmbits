@@ -44,8 +44,6 @@ interface StatusResult {
     method: string;
     transaction_ref: string;
     amount_claimed: number;
-    ocr_status: string;
-    ocr_match_score: number;
     verification_status: string;
     rejection_reason: string;
     created_at: string;
@@ -376,7 +374,7 @@ export function StatusLookupClient({
                       <StatusBadge status={s.verification_status} />
                     </div>
                     <div className="mt-1 text-slate-500">
-                      Method: {s.method.toUpperCase()} · OCR: {s.ocr_status} ({s.ocr_match_score}/100) · Submitted: {s.created_at}
+                      Method: {s.method.toUpperCase()} · Submitted: {s.created_at}
                     </div>
                     {s.rejection_reason && (
                       <div className="mt-2 rounded border border-rose-200 bg-rose-50 px-3 py-1.5 text-rose-800">

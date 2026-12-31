@@ -265,6 +265,17 @@ export interface AdminPaymentSubmissionView {
   team_code: string;
   leader_email: string | null;
   leader_name: string | null;
+  leader_phone?: string | null;
+  member_count?: number;
+  members?: Array<{
+    id: EntityId;
+    full_name: string;
+    email: string;
+    phone: string;
+    institution: string;
+    department: string;
+    role: "leader" | "member";
+  }>;
   reviewer_name: string | null;
   method: PaymentMethod;
   transaction_ref: string;
@@ -586,6 +597,66 @@ export interface SystemRepository {
   clearSampleData(): Promise<ClearedSampleCounts>;
 }
 
+export interface ParticipantAccount {
+  id: EntityId;
+  full_name: string;
+  email: string;
+  phone: string;
+  college: string;
+  active: boolean;
+  last_login_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ParticipantAccountWithHash extends ParticipantAccount {
+  password_hash: string;
+}
+
+export interface CreateParticipantAccountInput {
+  full_name: string;
+  email: string;
+  phone: string;
+  college: string;
+  password_hash: string;
+}
+
+export interface ParticipantTeamSummary {
+  registration_id: EntityId;
+  registration_code: string;
+  team_id: EntityId;
+  event_id: EntityId;
+  status: string;
+  review_status: "pending" | "approved" | "declined";
+  review_reason: string;
+  amount_due: number;
+  payment_required: number;
+}
+
+export interface ParticipantAuthRepository {
+  findByEmailWithHash(email: string): Promise<ParticipantAccountWithHash | null>;
+  findById(id: EntityId): Promise<ParticipantAccount | null>;
+  existsByEmail(email: string): Promise<boolean>;
+  create(input: CreateParticipantAccountInput): Promise<EntityId>;
+  updateProfile(
+    id: EntityId,
+    input: { full_name: string; phone: string; college: string }
+  ): Promise<void>;
+  createSession(params: {
+    tokenHash: string;
+    participantId: EntityId;
+    expiresAtIso: string;
+    ipAddress: string;
+    userAgent: string;
+  }): Promise<void>;
+  deleteSessionByTokenHash(tokenHash: string): Promise<void>;
+  findBySessionTokenHash(tokenHash: string): Promise<ParticipantAccount | null>;
+  findTeamByLeaderAccount(
+    participantId: EntityId,
+    leaderEmail: string
+  ): Promise<ParticipantTeamSummary | null>;
+}
+
 export interface DataLayer {
   readonly provider: "sqlite" | "supabase";
   readonly events: EventsRepository;
@@ -599,4 +670,5 @@ export interface DataLayer {
   readonly auditLogs: AuditLogsRepository;
   readonly siteSettings: SiteSettingsRepository;
   readonly system: SystemRepository;
+  readonly participantAuth: ParticipantAuthRepository;
 }

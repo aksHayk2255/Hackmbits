@@ -28,7 +28,7 @@ const cspDirectives = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  serverExternalPackages: ["tesseract.js", "qrcode"],
+  serverExternalPackages: ["qrcode"],
   async headers() {
     const baseHeaders = [
       { key: "X-Content-Type-Options", value: "nosniff" },

@@ -20,6 +20,8 @@ export async function GET() {
     sampleCounts,
     recentRegistrations,
     pendingQueue,
+    allRegistrations,
+    allPayments,
   ] = await Promise.all([
     repo.events.countAll(),
     repo.registrations.getLiveCounts(),
@@ -29,7 +31,19 @@ export async function GET() {
     getSampleCounts(),
     repo.registrations.listRecentSummary(6),
     repo.payments.listPendingQueueSummary(6),
+    repo.registrations.listAdmin({}),
+    repo.payments.listAdmin("all"),
   ]);
+
+  const individualRegistrations = allRegistrations.filter(
+    (r) => r.status !== "cancelled" && Number(r.member_count) === 1
+  ).length;
+  const approvedPayments = allPayments.filter(
+    (p) => p.verification_status === "approved"
+  ).length;
+  const rejectedPayments = allPayments.filter(
+    (p) => p.verification_status === "rejected"
+  ).length;
 
   return NextResponse.json(
     {
@@ -38,7 +52,10 @@ export async function GET() {
         registrationsTotal: liveCounts.activeRegistrations,
         teamsTotal: liveCounts.activeTeams,
         participantsTotal: liveCounts.activeParticipants,
+        individualRegistrations,
         pendingPayments,
+        approvedPayments,
+        rejectedPayments,
         verifiedRevenue,
       },
       readiness,
