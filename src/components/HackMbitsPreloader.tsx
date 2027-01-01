@@ -259,15 +259,20 @@ export function HackMbitsPreloader() {
             }}
           />
 
-          {/* Official IEDC MBITS Logo */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/branding/iedc-mbits-logo.png"
-            alt="IEDC MBITS"
-            width={325}
-            height={532}
-            className="nm-loader-iedc relative h-44 w-auto object-contain sm:h-56"
-          />
+          {/* Official IEDC MBITS Logo with "Powered By" caption */}
+          <div className="nm-loader-iedc relative flex flex-col items-center gap-3">
+            <span className="font-display text-[11px] font-semibold uppercase tracking-[0.32em] text-slate-300/90 sm:text-xs">
+              Powered By
+            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/branding/iedc-mbits-logo.png"
+              alt="IEDC MBITS"
+              width={325}
+              height={532}
+              className="h-36 w-auto object-contain sm:h-48"
+            />
+          </div>
         </div>
       )}
     </div>
