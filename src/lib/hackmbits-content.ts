@@ -13,7 +13,7 @@ export const HACKMBITS_DEFAULTS = {
   organizerShort: "IEDC MBITS",
   institution: "Mar Baselios Institute of Technology and Science (MBITS), Kothamangalam",
   institutionShort: "MBITS, Kothamangalam",
-  address: "MBITS, NELLI MATTOM P.O., KOTHAMANGALAM, ERNAKULAM",
+  address: "MBITS, NEELIMATTOM P.O., KOTHAMANGALAM, ERNAKULAM",
   category: "Inter-college Hackathon",
   dateLabel: "15–16 January 2027",
   durationLabel: "13-hour overnight hackathon",
@@ -114,7 +114,7 @@ export const OFFICIAL_FAQS = [
   },
   {
     q: "Where is the event conducted?",
-    a: "MBITS, NELLI MATTOM P.O., KOTHAMANGALAM, ERNAKULAM.",
+    a: "MBITS, NEELIMATTOM P.O., KOTHAMANGALAM, ERNAKULAM.",
   },
   {
     q: "When does registration close?",
