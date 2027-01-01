@@ -94,7 +94,7 @@ const OFFICIAL_SETTINGS = [
   },
   {
     key: "contact_address",
-    value: "MBITS, NEELIMATTOM P.O., KOTHAMANGALAM, ERNAKULAM",
+    value: "MBITS, NELLIMATTOM P.O., KOTHAMANGALAM, ERNAKULAM",
     category: "contact",
     label: "Venue Address",
   },
@@ -149,7 +149,7 @@ const OFFICIAL_FAQS = [
   },
   {
     question: "Where is the event conducted?",
-    answer: "MBITS, NEELIMATTOM P.O., KOTHAMANGALAM, ERNAKULAM.",
+    answer: "MBITS, NELLIMATTOM P.O., KOTHAMANGALAM, ERNAKULAM.",
   },
   {
     question: "When does registration close?",

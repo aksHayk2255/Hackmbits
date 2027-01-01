@@ -20,7 +20,7 @@ test("[HACKMBITS 2027] Official verified content contains zero invented splits, 
   assert.match(content, /feePerTeam:\s*800/);
   assert.match(content, /teamSizeMin:\s*1/);
   assert.match(content, /teamSizeMax:\s*4/);
-  assert.match(content, /MBITS, NEELIMATTOM P\.O\., KOTHAMANGALAM, ERNAKULAM/);
+  assert.match(content, /MBITS, NELLIMATTOM P\.O\., KOTHAMANGALAM, ERNAKULAM/);
   assert.match(content, /https:\/\/mbits\.ac\.in\/planning-and-monitoring\/iedc\//);
 
   // Must NEVER invent prize splits or fake payment accounts
