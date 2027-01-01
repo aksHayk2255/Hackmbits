@@ -10,6 +10,36 @@ const supabaseOrigin = (() => {
   }
 })();
 
+/**
+ * Optional server-only backend origin for frontend-only deployments (e.g. Vercel).
+ * When set, all `/api/:path*` requests are internally proxied via Next.js `beforeFiles`
+ * rewrites (NO redirect; preserves HTTP methods, bodies, query strings, and cookies).
+ * When unset (local dev and standalone Render), local API routes handle requests normally.
+ */
+const backendOrigin = (() => {
+  const raw = process.env.BACKEND_ORIGIN?.trim();
+  if (!raw) return "";
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw new Error("Invalid BACKEND_ORIGIN: must be a valid http(s) origin URL.");
+  }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    throw new Error("Invalid BACKEND_ORIGIN: only http:// and https:// origins are allowed.");
+  }
+  if (parsed.username || parsed.password) {
+    throw new Error("Invalid BACKEND_ORIGIN: credentials are not allowed in origin URL.");
+  }
+  if (parsed.pathname !== "/" && parsed.pathname !== "") {
+    throw new Error("Invalid BACKEND_ORIGIN: must be an origin without a path suffix.");
+  }
+  if (parsed.search || parsed.hash) {
+    throw new Error("Invalid BACKEND_ORIGIN: query strings and hashes are not allowed.");
+  }
+  return parsed.origin;
+})();
+
 const isProd = process.env.NODE_ENV === "production";
 
 const cspDirectives = [
@@ -29,6 +59,23 @@ const cspDirectives = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["qrcode"],
+  async rewrites() {
+    if (!backendOrigin) {
+      return { beforeFiles: [], afterFiles: [], fallback: [] };
+    }
+    return {
+      // beforeFiles is required so /api/:path* proxies to BACKEND_ORIGIN
+      // even though local src/app/api/** route handlers remain in the repo.
+      beforeFiles: [
+        {
+          source: "/api/:path*",
+          destination: `${backendOrigin}/api/:path*`,
+        },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   async headers() {
     const baseHeaders = [
       { key: "X-Content-Type-Options", value: "nosniff" },

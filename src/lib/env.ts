@@ -33,6 +33,25 @@ export const env = {
   get appBaseUrl() {
     return (process.env.APP_BASE_URL || "http://localhost:3000").replace(/\/+$/, "");
   },
+  /**
+   * Optional server-only backend origin for Vercel frontend-only proxy mode.
+   * Leave unset locally and on Render so local /api/* route handlers execute directly.
+   */
+  get backendOrigin() {
+    if (typeof window !== "undefined") {
+      throw new Error("SECURITY VIOLATION: Attempted to read BACKEND_ORIGIN in browser code.");
+    }
+    const raw = (process.env.BACKEND_ORIGIN || "").trim();
+    if (!raw) return "";
+    try {
+      const parsed = new URL(raw);
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return "";
+      if (parsed.pathname !== "/" && parsed.pathname !== "") return "";
+      return parsed.origin;
+    } catch {
+      return "";
+    }
+  },
   get cookieSecure() {
     if (process.env.COOKIE_SECURE === "true") return true;
     if (process.env.COOKIE_SECURE === "false") return false;
