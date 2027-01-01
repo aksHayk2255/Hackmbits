@@ -3,14 +3,14 @@ import { redirect } from "next/navigation";
 import { Download } from "lucide-react";
 import { AdminShell } from "@/components/AdminShell";
 import { AdminRegistrationsClient } from "@/components/AdminRegistrationsClient";
-import { getCurrentAdmin } from "@/lib/auth";
+import { getCurrentAdminForSsr } from "@/lib/admin-ssr";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function AdminRegistrationsPage() {
-  const admin = await getCurrentAdmin();
-  if (!admin) redirect("/admin/login");
+  const admin = await getCurrentAdminForSsr();
+  if (!admin) redirect("/login");
 
   const canDecide = ["super_admin", "organizer"].includes(admin.role);
   const canDelete = admin.role === "super_admin";

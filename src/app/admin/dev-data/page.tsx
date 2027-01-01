@@ -1,13 +1,13 @@
 import { redirect } from "next/navigation";
 import { AdminShell } from "@/components/AdminShell";
 import { AdminDevDataClient } from "@/components/AdminDevDataClient";
-import { getCurrentAdmin } from "@/lib/auth";
+import { getCurrentAdminForSsr } from "@/lib/admin-ssr";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminDevDataPage() {
-  const admin = await getCurrentAdmin();
-  if (!admin) redirect("/admin/login");
+  const admin = await getCurrentAdminForSsr();
+  if (!admin) redirect("/login");
   if (admin.role !== "super_admin") redirect("/admin");
 
   return (

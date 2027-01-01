@@ -13,54 +13,28 @@ import {
 import { AdminShell } from "@/components/AdminShell";
 import { AdminLiveSync } from "@/components/AdminLiveSync";
 import { SampleBadge, StatusBadge } from "@/components/StatusBadge";
-import { countAdminUsers, getCurrentAdmin } from "@/lib/auth";
-import { getDataLayer } from "@/lib/data";
-import { getTemplateReadinessReport } from "@/lib/repositories";
+import { fetchAdminOverviewForSsr } from "@/lib/admin-ssr";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function AdminOverviewPage() {
-  if ((await countAdminUsers()) === 0) redirect("/admin/setup");
-  const admin = await getCurrentAdmin();
-  if (!admin) redirect("/admin/login");
-
-  const repo = getDataLayer();
-  const [
-    liveCounts,
-    pendingPayments,
-    verifiedRevenue,
-    readiness,
-    recentRegistrations,
-    pendingQueue,
-    allRegistrations,
-    allPayments,
-  ] = await Promise.all([
-    repo.registrations.getLiveCounts(),
-    repo.payments.countPendingOrFlagged(),
-    repo.payments.sumApprovedAmount(),
-    getTemplateReadinessReport(),
-    repo.registrations.listRecentSummary(6),
-    repo.payments.listPendingQueueSummary(6),
-    repo.registrations.listAdmin({}),
-    repo.payments.listAdmin("all"),
-  ]);
+  const overview = await fetchAdminOverviewForSsr();
+  if (overview.setupRequired) redirect("/admin/setup");
+  const admin = overview.admin;
+  if (!admin) redirect("/login");
 
   const {
-    activeTeams: teamsTotal,
-    activeRegistrations: registrationsTotal,
-    activeParticipants: participantsTotal,
-  } = liveCounts;
-
-  const individualRegistrations = allRegistrations.filter(
-    (r) => r.status !== "cancelled" && Number(r.member_count) === 1
-  ).length;
-  const approvedPayments = allPayments.filter(
-    (p) => p.verification_status === "approved"
-  ).length;
-  const rejectedPayments = allPayments.filter(
-    (p) => p.verification_status === "rejected"
-  ).length;
+    teamsTotal,
+    registrationsTotal,
+    participantsTotal,
+    individualRegistrations,
+    pendingPayments,
+    approvedPayments,
+    rejectedPayments,
+    verifiedRevenue,
+  } = overview.kpis;
+  const { readiness, recentRegistrations, pendingQueue } = overview;
 
   const uniqueTokens = Array.from(new Set(readiness.issues.map((i) => i.token)));
 

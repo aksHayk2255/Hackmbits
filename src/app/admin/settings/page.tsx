@@ -3,17 +3,16 @@ import { redirect } from "next/navigation";
 import { CreditCard, ScrollText, Settings, UserCog } from "lucide-react";
 import { AdminShell } from "@/components/AdminShell";
 import { AdminSettingsClient } from "@/components/AdminSettingsClient";
-import { getCurrentAdmin } from "@/lib/auth";
-import { getAllSettings } from "@/lib/repositories";
+import { fetchAdminSettingsForSsr, getCurrentAdminForSsr } from "@/lib/admin-ssr";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminSettingsPage() {
-  const admin = await getCurrentAdmin();
-  if (!admin) redirect("/admin/login");
+  const admin = await getCurrentAdminForSsr();
+  if (!admin) redirect("/login");
   if (!["super_admin", "organizer"].includes(admin.role)) redirect("/admin");
 
-  const allSettings = await getAllSettings();
+  const allSettings = await fetchAdminSettingsForSsr();
   const settings = allSettings.filter((s) => s.category !== "internal");
   const isSuperAdmin = admin.role === "super_admin";
 

@@ -3,13 +3,13 @@ import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { AdminShell } from "@/components/AdminShell";
 import { AdminUsersClient } from "@/components/AdminUsersClient";
-import { getCurrentAdmin } from "@/lib/auth";
+import { getCurrentAdminForSsr } from "@/lib/admin-ssr";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminUsersPage() {
-  const admin = await getCurrentAdmin();
-  if (!admin) redirect("/admin/login");
+  const admin = await getCurrentAdminForSsr();
+  if (!admin) redirect("/login");
   if (admin.role !== "super_admin") redirect("/admin");
 
   return (

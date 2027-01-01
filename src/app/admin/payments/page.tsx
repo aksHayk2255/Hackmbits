@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { AdminShell } from "@/components/AdminShell";
 import { AdminPaymentsClient } from "@/components/AdminPaymentsClient";
-import { getCurrentAdmin } from "@/lib/auth";
+import { getCurrentAdminForSsr } from "@/lib/admin-ssr";
 
 export const dynamic = "force-dynamic";
 
@@ -10,8 +10,8 @@ export default async function AdminPaymentsPage({
 }: {
   searchParams: Promise<{ tab?: string }>;
 }) {
-  const admin = await getCurrentAdmin();
-  if (!admin) redirect("/admin/login");
+  const admin = await getCurrentAdminForSsr();
+  if (!admin) redirect("/login");
   const { tab } = await searchParams;
   const initialTab = tab === "config" ? "config" : "queue";
 

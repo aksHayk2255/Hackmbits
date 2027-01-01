@@ -1,13 +1,13 @@
 import { redirect } from "next/navigation";
 import { AdminShell } from "@/components/AdminShell";
 import { AdminEventsClient } from "@/components/AdminEventsClient";
-import { getCurrentAdmin } from "@/lib/auth";
+import { getCurrentAdminForSsr } from "@/lib/admin-ssr";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminEventsPage() {
-  const admin = await getCurrentAdmin();
-  if (!admin) redirect("/admin/login");
+  const admin = await getCurrentAdminForSsr();
+  if (!admin) redirect("/login");
   if (!["super_admin", "organizer"].includes(admin.role)) redirect("/admin");
 
   return (

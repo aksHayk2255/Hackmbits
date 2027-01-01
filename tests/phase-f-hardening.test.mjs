@@ -110,7 +110,9 @@ test("[Phase F Contract] Participant status portal enforces accessibility labels
 
 test("[Phase F Contract] Admin overview & payment routes preserve sample warnings and atomic review", () => {
   const adminPage = fs.readFileSync(path.join(REPO_ROOT, "src/app/admin/page.tsx"), "utf8");
-  assert.match(adminPage, /getTemplateReadinessReport/);
+  const adminSsr = fs.readFileSync(path.join(REPO_ROOT, "src/lib/admin-ssr.ts"), "utf8");
+  assert.match(adminPage, /fetchAdminOverviewForSsr/);
+  assert.match(adminSsr, /getTemplateReadinessReport/);
   assert.match(adminPage, /unresolved placeholder token/i);
 
   const reviewRoute = fs.readFileSync(

@@ -2,17 +2,16 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { AdminShell } from "@/components/AdminShell";
-import { getCurrentAdmin } from "@/lib/auth";
-import { getDataLayer } from "@/lib/data";
+import { fetchAdminAuditLogsForSsr, getCurrentAdminForSsr } from "@/lib/admin-ssr";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminAuditPage() {
-  const admin = await getCurrentAdmin();
-  if (!admin) redirect("/admin/login");
+  const admin = await getCurrentAdminForSsr();
+  if (!admin) redirect("/login");
   if (admin.role !== "super_admin") redirect("/admin");
 
-  const logs = await getDataLayer().auditLogs.listRecent(100);
+  const logs = await fetchAdminAuditLogsForSsr();
 
   return (
     <AdminShell admin={admin}>

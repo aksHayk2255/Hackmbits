@@ -47,6 +47,15 @@ export async function GET() {
 
   return NextResponse.json(
     {
+      admin: {
+        id: auth.admin.id,
+        email: auth.admin.email,
+        full_name: auth.admin.full_name,
+        role: auth.admin.role,
+        active: auth.admin.active,
+        created_at: auth.admin.created_at,
+        last_login_at: auth.admin.last_login_at,
+      },
       kpis: {
         eventsTotal,
         registrationsTotal: liveCounts.activeRegistrations,
