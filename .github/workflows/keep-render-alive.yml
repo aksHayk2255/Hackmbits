@@ -1,0 +1,36 @@
+name: Keep Render Backend Alive
+
+on:
+  schedule:
+    # Runs every 14 minutes (:00, :14, :28, :42, :56 UTC) so Render Free stays warm
+    - cron: "*/14 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keep-render-alive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    name: Ping Render /api/health
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Send health check request
+        run: |
+          status=$(curl -sS -o /tmp/health.json -w "%{http_code}" \
+            --max-time 30 \
+            --retry 3 \
+            --retry-delay 5 \
+            --retry-all-errors \
+            "https://hackmbits-2027.onrender.com/api/health")
+          echo "HTTP status: $status"
+          cat /tmp/health.json
+          echo ""
+          if [ "$status" -ne 200 ]; then
+            echo "Warning: Backend returned HTTP $status"
+            exit 1
+          fi
