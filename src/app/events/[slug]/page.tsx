@@ -13,7 +13,7 @@ import {
 import { PublicShell } from "@/components/PublicShell";
 import { PlaceholderText } from "@/components/PlaceholderText";
 import { SampleBadge, StatusBadge } from "@/components/StatusBadge";
-import { getEventBySlug, getSettingsMap } from "@/lib/repositories";
+import { fetchPublicEventBySlug } from "@/lib/public-ssr";
 import { getAccentClasses } from "@/lib/template";
 
 export const dynamic = "force-dynamic";
@@ -24,10 +24,9 @@ export default async function EventDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const event = await getEventBySlug(slug);
+  const { event, settings } = await fetchPublicEventBySlug(slug);
   if (!event) notFound();
 
-  const settings = await getSettingsMap();
   const accent = getAccentClasses(settings.accent_color || "indigo");
   const registered = event.registered_teams_count ?? 0;
   const capacityPct = Math.min(100, Math.round((registered / Math.max(1, event.max_teams)) * 100));

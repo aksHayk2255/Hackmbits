@@ -1,6 +1,6 @@
 import { PublicShell } from "@/components/PublicShell";
 import { RegistrationForm } from "@/components/RegistrationForm";
-import { getPublishedEvents, getSettingsMap } from "@/lib/repositories";
+import { fetchPublicSsrData } from "@/lib/public-ssr";
 
 export const dynamic = "force-dynamic";
 
@@ -10,10 +10,7 @@ export default async function RegisterPage({
   searchParams: Promise<{ event?: string }>;
 }) {
   const { event: initialSlug } = await searchParams;
-  const [events, settings] = await Promise.all([
-    getPublishedEvents(),
-    getSettingsMap(),
-  ]);
+  const { events, settings } = await fetchPublicSsrData();
 
   return (
     <PublicShell>

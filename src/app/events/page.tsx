@@ -3,16 +3,13 @@ import { Calendar, MapPin, Users, Ticket } from "lucide-react";
 import { PublicShell } from "@/components/PublicShell";
 import { PlaceholderText } from "@/components/PlaceholderText";
 import { SampleBadge, StatusBadge } from "@/components/StatusBadge";
-import { getPublishedEvents, getSettingsMap } from "@/lib/repositories";
+import { fetchPublicSsrData } from "@/lib/public-ssr";
 import { getAccentClasses } from "@/lib/template";
 
 export const dynamic = "force-dynamic";
 
 export default async function EventsPage() {
-  const [settings, events] = await Promise.all([
-    getSettingsMap(),
-    getPublishedEvents(),
-  ]);
+  const { settings, events } = await fetchPublicSsrData();
   const accent = getAccentClasses(settings.accent_color || "indigo");
 
   return (

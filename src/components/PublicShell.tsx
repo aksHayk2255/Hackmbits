@@ -1,9 +1,9 @@
 import { NeonNavbar } from "./NeonNavbar";
 import { NeonFooter } from "./NeonFooter";
-import { getSettingsMap } from "@/lib/repositories";
+import { fetchPublicSsrData } from "@/lib/public-ssr";
 
 export async function PublicShell({ children }: { children: React.ReactNode }) {
-  const settings = await getSettingsMap();
+  const { settings } = await fetchPublicSsrData();
 
   return (
     <div className="flex min-h-screen flex-col bg-[#020617] text-white">

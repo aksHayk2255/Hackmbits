@@ -23,15 +23,12 @@ import {
   OFFICIAL_TIMELINE,
   WHY_PARTICIPATE_ITEMS,
 } from "@/lib/hackmbits-content";
-import { getPublishedEvents, getSettingsMap } from "@/lib/repositories";
+import { fetchPublicSsrData } from "@/lib/public-ssr";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [settings, events] = await Promise.all([
-    getSettingsMap().catch(() => ({} as Record<string, string>)),
-    getPublishedEvents().catch(() => []),
-  ]);
+  const { settings, events } = await fetchPublicSsrData();
 
   const primaryEvent = events[0] ?? null;
 

@@ -2,12 +2,12 @@ import { Megaphone, Pin } from "lucide-react";
 import { PublicShell } from "@/components/PublicShell";
 import { PlaceholderText } from "@/components/PlaceholderText";
 import { SampleBadge, StatusBadge } from "@/components/StatusBadge";
-import { getPublishedAnnouncements } from "@/lib/repositories";
+import { fetchPublicSsrData } from "@/lib/public-ssr";
 
 export const dynamic = "force-dynamic";
 
 export default async function AnnouncementsPage() {
-  const announcements = await getPublishedAnnouncements(100);
+  const { announcements } = await fetchPublicSsrData();
 
   return (
     <PublicShell>
